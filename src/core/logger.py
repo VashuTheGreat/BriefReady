@@ -28,7 +28,7 @@ def setup_logger(settings: Settings | None = None) -> logging.Logger:
     cfg = settings or get_settings()
     level = getattr(logging, cfg.log_level.upper(), logging.INFO)
 
-    app_logger = logging.getLogger("brid")
+    app_logger = logging.getLogger("briefready")
     app_logger.setLevel(level)
     app_logger.propagate = False
 

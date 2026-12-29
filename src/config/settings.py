@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = Field(default="Brid API")
+    app_name: str = Field(default="BriefReady")
     app_version: str = Field(default="0.1.0")
     app_env: str = Field(default="development")
     debug: bool = Field(default=False)
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     groq_api_key: str = Field(default="")
     groq_model: str = Field(default="llama-3.3-70b-versatile")
     logfire_token: str = Field(default="")
-    logfire_service_name: str = Field(default="brid-api")
+    logfire_service_name: str = Field(default="briefready-api")
     log_level: str = Field(default="INFO")
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
 
