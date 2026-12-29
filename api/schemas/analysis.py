@@ -19,6 +19,12 @@ class AnalysisRequest(BaseModel):
         max_length=100,
         description="Optional project category hint.",
     )
+    session_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="Optional existing session ID to store analysis results in.",
+    )
 
     @field_validator("client_message")
     @classmethod
@@ -37,6 +43,7 @@ class AnalysisRequest(BaseModel):
 
 class AnalysisResponse(BaseModel):
     analysis_id: str
+    session_id: str
     elapsed_ms: float
     project_summary: ProjectSummary
     requirements: Requirements
