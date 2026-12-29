@@ -163,17 +163,43 @@ Structured, editable brief containing relevant sections:
 
 ## 6. Proposed Backend API Routes (`/api/v1`)
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/v1/health` | Health check for backend & deployment monitoring |
-| `POST` | `/api/v1/analyze` | Analyze client request; return requirements, ambiguities, missing info, conflicts, questions, evidence |
-| `GET` | `/api/v1/analysis/{id}` | Retrieve a previously created analysis (optional/lightweight store; defer heavy DB) |
-| `PATCH` | `/api/v1/requirements/{id}` | Update requirement text, status, or user review decision |
-| `POST` | `/api/v1/questions/generate` | Generate prioritized clarification questions from analysis & unresolved items |
-| `POST` | `/api/v1/brief/generate` | Compose structured project brief from reviewed analysis data |
-| `POST` | `/api/v1/brief/export` | Export project brief to PDF |
-| `POST` | `/api/v1/evaluation/run` | Execute evaluation suite against labelled dataset (protect/restrict in production) |
-| `GET` | `/api/v1/evaluation/results` | Retrieve latest recorded evaluation metrics |
+| Method | Route | Status | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Implemented | Health check for backend & deployment monitoring (excluded from Logfire FastAPI trace noise) |
+| `GET` | `/api/v1/categories/` | Implemented | Returns the 8 supported `ProjectCategory` values (`CategoryResponse`) |
+| `GET` | `/api/v1/sessions/` | Implemented | Lists all saved analysis sessions ordered by `updated_at DESC` |
+| `GET` | `/api/v1/sessions/{session_id}` | Implemented | Retrieves a specific session by UUID `id` (`404` if not found) |
+| `POST` | `/api/v1/sessions/` | Implemented | Creates an empty session from `session_name` with a generated UUID `id` |
+| `PATCH` | `/api/v1/sessions/{session_id}` | Implemented | Partially updates session fields (`session_name`, `user_message`, `project_summary`, `requirements`, `clarification_questions`) |
+| `POST` | `/api/v1/analyze` | Implemented (core LLM graph + DB persistence; Evidence Gate & fallback pending) | Analyze client request via parallel LangGraph, save/update the `analysis` table row, and return `analysis_id`, `session_id`, `elapsed_ms`, `project_summary`, `requirements`, `clarification_questions` |
+| `GET` | `/api/v1/analysis/{id}` | Planned | Superseded/covered by `GET /api/v1/sessions/{session_id}` for stored rows |
+| `PATCH` | `/api/v1/requirements/{id}` | Planned | Update requirement text, status, or user review decision |
+| `POST` | `/api/v1/questions/generate` | Planned | Generate prioritized clarification questions from analysis & unresolved items |
+| `POST` | `/api/v1/brief/generate` | Planned | Compose structured project brief from reviewed analysis data |
+| `POST` | `/api/v1/brief/export` | Planned | Export project brief to PDF |
+| `POST` | `/api/v1/evaluation/run` | Planned | Execute evaluation suite against labelled dataset (protect/restrict in production) |
+| `GET` | `/api/v1/evaluation/results` | Planned | Retrieve latest recorded evaluation metrics |
+
+### Current Implemented API & Agent Notes
+
+- **Implemented request contract (`POST /api/v1/analyze`, `api/schemas/analysis.py`):**
+
+```json
+{
+  "client_message": "I need a modern website for my clothing brand. It should have product listings and payment integration. I need it ASAP.",
+  "project_category": "website",
+  "session_id": null
+}
+```
+
+- `client_message` is required (1–20,000 chars, non-whitespace validated); `project_category` is optional (defaults to `"other"`); `session_id` is optional (if provided, verifies the session exists before calling the LLM and updates that row; otherwise creates a new UUID row using `project_summary.title` as `session_name`).
+- **Implemented response contract (`AnalysisResponse`):** `analysis_id` and `session_id` (both equal to the UUID `analysis.id`), `elapsed_ms`, `project_summary` (`ProjectSummary` with `ProjectCategory` `Literal`), `requirements` (`confirmed` with `R<3-hex>`, `uncertain` with `U<3-hex>`, `missing`), and `clarification_questions` (each with `Q<3-hex>`).
+- **Database & ORM (`src/services/database/postgres.py`, `api/schemas/tables/analysis_table.py`):** SQLAlchemy 2.0 Async over `psycopg[binary,pool]` (`postgresql+psycopg://`) connected to Neon PostgreSQL using `DATABASE_URL` (no `NEON_API_KEY` needed). Startup runs `SELECT 1` and `Base.metadata.create_all` for table `analysis`; routes inject `AsyncSession` via `get_db_session()` (returns HTTP `503` if uninitialized).
+- **Privacy alignment note:** `POST /api/v1/analyze` currently persists `user_message` (`{client_message, project_category}`) in the `analysis` table. Confirm consent/retention rules before public deployment to stay aligned with Section 7 below.
+- **Schema ID strategy:** Pydantic models retain `id: str`; `question_node` and `requirement_node` strip `id` from the JSON schema passed to `with_structured_output(...)` via `schema_without_id(...)` and assign deterministic short UUID-prefixed IDs after invocation.
+- **Parallel LangGraph (`src/agents/builder.py`):** `START -> project_node, question_node, requirement_node -> reducer_node -> END` (rendered to `graph.png` at repo root).
+- **LLM & observability:** `ChatGroq` via cached `get_llm(temperature=0)` (`src/services/llm/groq.py`), standardized Logfire spans (`function`, `stage`, `inputs`, `status`, `elapsed_ms`, `output`; no raw `client_message` logged), LangSmith `@traceable` on all 4 nodes, and startup initialization via `configure_langsmith()` (`src/core/langsmith.py`).
+- **Supported `ProjectCategory` `Literal` values (`src/agents/models/structure/analyser.py`):** `website_and_web_application`, `mobile_application`, `general_software_or_internal_tool`, `dashboard_and_data_product`, `ui_ux_or_graphic_design`, `marketing_and_content_work`, `business_or_operational_project`, `other`.
 
 ### API Design Notes
 
@@ -290,4 +316,4 @@ BriefReady/
 └── .gitignore
 ```
 
-*(Note: This repo currently sits at `/home/vanshsharma/projects/Brid/` with an initial `uv` Python skeleton — see [Status.md](Status.md) for current layout vs target layout.)*
+*(Note: The current backend implementation lives at `/home/vanshsharma/projects/Brid/` using `api/` + `src/` rather than `backend/app/` — see [Status.md](Status.md) for the exact checked file tree.)*
