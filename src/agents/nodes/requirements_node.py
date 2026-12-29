@@ -1,0 +1,101 @@
+import time
+
+import logfire
+from langsmith import traceable
+
+from src.services.llm.groq import get_llm
+
+from ..models.state import AgentState
+from ..models.structure.analyser import (
+    Requirements,
+    generate_short_id,
+    schema_without_id,
+)
+from ..prompts import REQUIREMENTS_PROMPT
+
+
+@traceable(name="requirement_node", run_type="chain")
+async def requirement_node(state: AgentState) -> dict[str, Requirements]:
+    start = time.perf_counter()
+    inputs = {
+        "project_category": state.project_category,
+        "input_chars": len(state.user_input),
+        "history_len": len(state.chat_history),
+    }
+    with logfire.span(
+        "agent.requirement_node",
+        function="requirement_node",
+        stage="agent_node",
+        inputs=inputs,
+    ) as span:
+        try:
+            schema = schema_without_id(Requirements)
+            llm = get_llm().with_structured_output(schema)
+            chain = REQUIREMENTS_PROMPT | llm
+            raw = await chain.ainvoke(
+                {
+                    "client_message": state.user_input,
+                    "project_category": state.project_category,
+                    "chat_history": state.chat_history,
+                }
+            )
+            used_ids: set[str] = set()
+            payload = raw if isinstance(raw, dict) else {}
+            confirmed = [
+                {
+                    **item,
+                    "id": generate_short_id("R", used_ids),
+                }
+                for item in payload.get("confirmed", [])
+            ]
+            uncertain = [
+                {
+                    **item,
+                    "id": generate_short_id("U", used_ids),
+                }
+                for item in payload.get("uncertain", [])
+            ]
+            requirements = Requirements.model_validate(
+                {
+                    "confirmed": confirmed,
+                    "uncertain": uncertain,
+                    "missing": payload.get("missing", []),
+                }
+            )
+            elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+            output = {
+                "confirmed_count": len(requirements.confirmed),
+                "uncertain_count": len(requirements.uncertain),
+                "missing_count": len(requirements.missing),
+                "confirmed_ids": [item.id for item in requirements.confirmed],
+                "uncertain_ids": [item.id for item in requirements.uncertain],
+                "requirements": requirements.model_dump(),
+            }
+            span.set_attribute("status", "ok")
+            span.set_attribute("elapsed_ms", elapsed_ms)
+            span.set_attribute("output", output)
+            logfire.info(
+                "requirement_node completed",
+                function="requirement_node",
+                stage="agent_node",
+                status="ok",
+                elapsed_ms=elapsed_ms,
+                output=output,
+            )
+            return {"requirements": requirements}
+        except Exception as exc:
+            elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+            span.set_attribute("status", "error")
+            span.set_attribute("elapsed_ms", elapsed_ms)
+            span.record_exception(exc)
+            logfire.error(
+                "requirement_node failed",
+                function="requirement_node",
+                stage="agent_node",
+                status="error",
+                elapsed_ms=elapsed_ms,
+                error_type=type(exc).__name__,
+                error_message=str(exc),
+                _exc_info=exc,
+            )
+            raise
