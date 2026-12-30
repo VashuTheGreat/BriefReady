@@ -1,13 +1,15 @@
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-import logfire
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from api.routes import api_router
-from src.config.settings import get_settings
+from api.routes import build_router
+from api.security import HEADERS, Limits
+from src.config.settings import Settings, get_settings
 from src.core.startup import close_connections, init_connections
 
 
@@ -20,49 +22,47 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await close_connections(app)
 
 
-settings = get_settings()
-
-app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    debug=settings.debug,
-    lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
-    swagger_ui_parameters={
-        "docExpansion": "list",
-        "defaultModelsExpandDepth": 1,
-        "filter": True,
-        "displayRequestDuration": True,
-        "tryItOutEnabled": True,
-        "persistAuthorization": True,
-    },
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logfire.error(
-        "Unhandled FastAPI exception",
-        method=request.method,
-        path=request.url.path,
-        error_type=type(exc).__name__,
-        error_message=str(exc),
-        _exc_info=exc,
+def create_app(settings: Settings) -> FastAPI:
+    application = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        debug=False,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        redirect_slashes=False,
     )
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error"},
-    )
+    application.state.settings = settings
+    application.state.limits = Limits(settings)
+    origins = [
+        o
+        for o in settings.cors_origins
+        if re.fullmatch(r"https?://[a-zA-Z0-9.-]+(:[0-9]+)?", o)
+    ]
+    if origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=False,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def invalid(_request: Request, _exc: RequestValidationError):
+        return JSONResponse({"detail": "Invalid request."}, 422)
+
+    @application.middleware("http")
+    async def protect(request: Request, call_next):
+        try:
+            response = await call_next(request)
+        except Exception:  # noqa: BLE001 - Do not propagate content-bearing exceptions to ASGI logs.
+            response = JSONResponse({"detail": "Internal server error"}, 500)
+        response.headers.update(HEADERS)
+        return response
+
+    application.include_router(build_router(settings))
+    return application
 
 
-app.include_router(api_router)
+app = create_app(get_settings())

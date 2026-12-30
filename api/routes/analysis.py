@@ -27,12 +27,18 @@ def get_analysis_graph() -> CompiledStateGraph:
     "/analyze",
     response_model=AnalysisResponse,
     status_code=status.HTTP_200_OK,
-    summary="Analyze client request",
+    summary="Analyze with Groq and store results (legacy, requires ai_consent=true)",
+    responses={409: {"description": "Local analysis is not available on v1"}},
 )
 async def analyze_request(
     payload: AnalysisRequest,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AnalysisResponse:
+    if not payload.ai_consent:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Local analysis is not available on v1. No AI request was sent.",
+        )
     start = time.perf_counter()
     session_id = payload.session_id or str(uuid4())
     inputs = {

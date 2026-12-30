@@ -12,17 +12,18 @@
 
 It takes an unstructured, vague client message (from WhatsApp, email, chat, or meeting notes) and converts it into a **clear, reviewable, evidence-backed project brief** *before* development or design work begins.
 
-Specifically, BriefReady:
+The following describes the Round 2 target. See [verified progress](PROGRESS.md) for current functionality.
 
 1. Extracts requirements, constraints, dates, budgets, and responsibilities.
 2. Separates information into clear categories:
    - **Confirmed** — explicitly supported by the client's exact words.
    - **Unclear** — mentioned, but ambiguous or open to interpretation.
    - **Missing** — contextually important decisions the client did not specify.
-   - **Conflict** — statements or constraints that appear contradictory.
-3. Attaches **exact source quotes and character offsets** to every confirmed item so the user can verify it directly against the original text.
+
+   The separate `conflicts` collection links contradictory `unclear` items and explains the disagreement. There are only three requirement statuses.
+3. Attaches **exact source quotes and character offsets** to each source-backed confirmed or unclear item so the user can verify it directly against the original text.
 4. Generates **prioritized clarification questions** to resolve gaps with the client.
-5. Produces an **editable final project brief** (plus deliverables checklist) ready to copy or export as PDF.
+5. Produces an **editable final project brief** (plus deliverables checklist) ready to copy. Print-friendly PDF export is P1.
 6. Includes an **evaluation & research view** showing real test metrics and findings from professional interviews.
 
 > **Important:** BriefReady is **not** just a generic AI summarizer or chatbot. Its core purpose is identifying uncertainty and grounding every confirmed requirement in evidence *before* a team commits to scope.
@@ -75,7 +76,7 @@ Most simple AI wrappers send a prompt to an LLM and display whatever comes back.
 
 - **The LLM never directly decides what is "confirmed".**
 - A backend **Evidence Gate** validates every candidate requirement against the original client text.
-- A requirement can only be marked **confirmed** if:
+- A source-derived requirement can only be marked **confirmed** if:
   1. Its `source_quote` is an exact substring of the original request.
   2. Its character offsets (`start_offset`, `end_offset`) point to that exact substring.
   3. Its statement preserves the meaning of the quoted text (quote match alone is not enough).
@@ -89,7 +90,7 @@ Most simple AI wrappers send a prompt to an LLM and display whatever comes back.
 Two key scope decisions were confirmed during planning:
 
 1. **Project coverage: Generic (all project types)** — not limited to websites or software.
-2. **Validation plan: Both AI evaluation and manual professional interviews.**
+2. **Validation plan:** Evaluate 12–20 labelled requests and seek 5–8 consenting professionals where feasible. Report shortfalls.
 
 ### Supported Project Categories
 
@@ -106,7 +107,7 @@ Two key scope decisions were confirmed during planning:
 
 ### Three Round 1 Promised Improvements (Mandatory for Round 2)
 
-Our Round 1 proposal explicitly promised these three improvements (worth **15 marks** separately in Round 2 judging):
+These three original commitments fall under progress against the original plan. The separate 15 marks cover the new Round 3 proposals in Section 8.
 
 1. **Exact source quote highlighting** — clicking/reviewing a requirement highlights its supporting text in the original message.
 2. **Prioritized clarification and conflict detection** — surface contradictory constraints and put high-impact questions first.
@@ -117,16 +118,16 @@ Our Round 1 proposal explicitly promised these three improvements (worth **15 ma
 ## 6. End-to-End User Journey
 
 ```text
-1. Open BriefReady workspace
+1. Go directly to `/workspace` or enter from the concise landing page at `/`. See `/evaluation` for methodology, measured results, research findings and limitations.
 2. Paste raw client request (optionally select a project category)
 3. Click "Analyze"
-4. Backend runs AI extraction + rule checks + Pydantic & Evidence Gate validation
+4. Backend runs local rules and evidence validation. Existing LangGraph analysis is optional with explicit consent. Public analysis is stateless and needs no login, database or AI key.
 5. View Confirmed, Unclear, Missing items and Conflicts side-by-side with original text
 6. Review evidence quotes; confirm, edit, reject, or add requirements manually
 7. Review prioritized clarification questions, edit if needed, and copy to send to client
-8. (Manual loop for Round 2) Paste client answers back and re-run analysis to resolve gaps
+8. (Manual loop for Round 2) Enter answers separately and rerun analysis. Review human decisions separately from original evidence and preserve source offsets.
 9. Generate and edit final structured project brief + deliverables checklist
-10. Copy text or export brief as PDF
+10. Copy the edited brief and questions. P1 browser PDF export must not delay copying.
 ```
 
 ---
@@ -140,7 +141,7 @@ To deliver a complete, reliable core product before the deadline, we are **not**
 - Team collaboration or shared workspaces
 - Full project-management features
 - CRM integrations or email automation
-- Multi-agent AI architectures
+- Additional autonomous agents or replacement of the existing LangGraph orchestration
 - Large-scale cloud databases or heavy infrastructure
 - Real-time collaborative editing
 
@@ -149,8 +150,8 @@ To deliver a complete, reliable core product before the deadline, we are **not**
 ## 8. Round 2 vs Round 3
 
 - **Round 2 goal:** Submit a **complete, working, deployed, tested, and documented** core product — not a partial demo.
-- **Round 3 planned improvements:** Per the selection mail note in [Round2_selection.md](../Round2_selection.md), Round 2 submissions should also name **three new meaningful improvements** reserved for the next stage:
-  1. **Client clarification loop** — send/share questions with the client, collect answers, and automatically update the brief.
+- **Round 3 planned improvements:** The 15-point criterion asks Round 2 submissions to propose **three new meaningful improvements** reserved for the next stage:
+  1. **Client clarification loop** — send/share questions with the client, collect answers, and propose brief updates for approval.
   2. **Brief versioning and scope-change tracking** — compare brief versions and track what changed after client decisions.
   3. **Advanced acceptance criteria and project-readiness assessment** — convert confirmed requirements into measurable, testable completion criteria and readiness checks.
 
@@ -175,7 +176,7 @@ These three items are **planned future improvements**, not Round 2 build blocker
 
 ## 10. Reference Sources
 
-- Original Round 1 documents referenced in [Round2_selection.md](../Round2_selection.md):
+- Original Round 1 documents referenced in `Round2_selection.md` (absent from this checkout):
   - `BriefReady_Problem_Statement.docx` (Google Docs link preserved in `Round2_selection.md`)
   - `BriefReady_Next_Big_Thing_Round_1_Proposal.pdf` (submitted 26 December 2026; Google Drive link preserved in `Round2_selection.md`)
-- Full master specification: [objective.md](../objective.md)
+- Historical specification `objective.md` is absent. See the [current plan](MASTER_PLAN.md) and [API contract](API_CONTRACT.md).

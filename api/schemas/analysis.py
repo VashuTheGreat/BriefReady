@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 from src.agents.models.structure.analyser import (
     ClarificationQuestions,
@@ -7,7 +7,12 @@ from src.agents.models.structure.analyser import (
 )
 
 
-class AnalysisRequest(BaseModel):
+class CanonicalAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ai_consent: StrictBool = Field(
+        default=False, description="Allow external AI processing for this request only."
+    )
     client_message: str = Field(
         min_length=1,
         max_length=20000,
@@ -19,26 +24,26 @@ class AnalysisRequest(BaseModel):
         max_length=100,
         description="Optional project category hint.",
     )
-    session_id: str | None = Field(
-        default=None,
-        min_length=1,
-        max_length=64,
-        description="Optional existing session ID to store analysis results in.",
-    )
 
     @field_validator("client_message")
     @classmethod
     def validate_client_message(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
+        if not value.strip():
             raise ValueError("client_message must not be empty")
-        return stripped
+        return value
 
     @field_validator("project_category")
     @classmethod
     def validate_project_category(cls, value: str) -> str:
         stripped = value.strip()
         return stripped or "other"
+
+
+class AnalysisRequest(CanonicalAnalysisRequest):
+    """Session-capable v1 payload. Retain legacy handling of extra fields."""
+
+    model_config = ConfigDict(extra="ignore")
+    session_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class AnalysisResponse(BaseModel):
