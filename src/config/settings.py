@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     port: int = Field(default=8000)
     api_prefix: str = Field(default="/api/v1")
     collection_name: str = Field(default="default_collection")
+    briefready_proxy_secret: SecretStr = SecretStr("")
+    render: bool = False
     groq_api_key: str = Field(default="")
     groq_model: str = Field(default="llama-3.3-70b-versatile")
     logfire_token: str = Field(default="")

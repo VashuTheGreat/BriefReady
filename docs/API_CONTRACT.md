@@ -174,7 +174,7 @@ retention are subject to Groq’s policies. Only opt in with suitable data.
 
 ## Backend route inventory
 
-The public default and production configuration serve these operations.
+In production only GET /health is anonymous on the backend. Other routes require server authentication before request parsing.
 Interactive docs, Redoc and the OAuth redirect are disabled. The OpenAPI
 document lists the three business and support operations.
 
@@ -182,7 +182,7 @@ document lists the three business and support operations.
 | --- | --- | --- |
 | GET | `/health` | Liveness metadata |
 | GET | `/api/v1/categories/` | Eight category IDs |
-| GET | `/openapi.json` | Public schema |
+| GET | `/openapi.json` | Authenticated schema |
 | POST | `/api/v2/analyze` | Stateless canonical analysis |
 
 The frontend serves `/`, `/workspace`, `/evaluation`, framework assets and
@@ -210,7 +210,9 @@ memory. User-directed clipboard and printing actions can produce local copies.
   and retain the 20,000-code-point message limit. Invalid bodies, excessive
   size and wrong media type receive 400/422, 413 and 415 respectively.
   Duplicate JSON keys are rejected. Backend body reads time out at 10 seconds.
-  Next.js bounds the upstream call at 16 seconds. Browser timeout is 20 seconds.
+  Next.js limits upload reading to 10 seconds and the upstream call to 90 seconds.
+  The Vercel function allows 120 seconds and the browser waits up to 125 seconds.
+  User cancellation remains available. No analysis is retried automatically.
 - Each FastAPI worker tracks up to `RATE_LIMIT_CLIENTS=4096` transport peers.
   `REQUESTS_PER_MINUTE=60` applies per peer in a fixed window from its first
   analysis request, including invalid submissions. Expired entries are removed
@@ -218,8 +220,7 @@ memory. User-directed clipboard and printing actions can produce local copies.
   Opt-in requests reserve one of `AI_MAX_CONCURRENT=4` slots and at most
   `AI_PER_CLIENT=2` per peer. HTTP 429 includes a Retry-After delay in seconds.
   Slots are released on completion, cancellation or failure.
-- Keep Uvicorn behind private ingress, reachable only from the frontend
-  and trusted monitoring. Use `--no-proxy-headers --no-access-log` as in
+- Require authenticated HTTPS ingress to Uvicorn for everything except health. Use `--no-proxy-headers --no-access-log` as in
   the Makefile. The backend sees the immediate peer, so visitors behind one
   Next.js server share its quota. Counters reset on restart and are independent
   across workers and serverless instances. Before public use, configure the
@@ -227,7 +228,7 @@ memory. User-directed clipboard and printing actions can produce local copies.
   before buffering, bound uploads to 10 seconds, limit POST analysis to
   60/minute per edge-verified client IP and apply a shared cost/concurrency
   budget across replicas. Use one backend worker for the stated global cap
-  until a shared gate exists. Reject direct origin access. Do not cache API
+  until a shared gate exists. Reject unauthorized direct backend requests. Do not cache API
   responses or capture bodies, sensitive headers or query strings in logs,
   error reporting, session replay or platform tracing.
 - Terminate TLS at trusted ingress. Enable HSTS only after HTTPS validation.
@@ -237,20 +238,66 @@ memory. User-directed clipboard and printing actions can produce local copies.
 
 ### Production handoff
 
-Build from the reviewed source snapshot. Use Python 3.14 and `uv sync --frozen --no-dev` at the repository root. Start one private worker using `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log --no-proxy-headers --limit-concurrency 64` behind a same-host private TLS ingress. Probe `GET /health` internally. Use a secret manager for optional provider access. Keep database, tracing and export credentials absent. For a separate host require a private network or authenticated ingress before routing traffic. Publicly reachable upstream access is a release blocker.
+Deploy the approved Phase 5 revision of `main` on both hosts. **Do not expose the backend from b690c05**, which lacks service authentication. Use synthetic messages during verification. Free hosting is for the competition demo. Check account eligibility and free usage limits before creating services. Do not enable paid add-ons or overages.
 
-Use `frontend/` as the Next root with Node 22, `npm ci`, `npm run build`, then `npm run start` behind the public TLS gateway or equivalent managed Next hosting. Set only the trusted private HTTPS upstream as described above. Verify edge rate and body caps, sanitized access logs, backend isolation, cache headers, independent client quotas and failure recovery before accepting requests. Test signed out on desktop and mobile. Roll back the frontend and upstream to the last verified pair if these checks fail. No provider-specific hosting or domain has been provisioned.
+#### 1. Render
 
-### Single-host release check
+Create a Python 3 Web Service from `VashuTheGreat/BriefReady`. Use branch `main`, blank root, Singapore, Free, one instance, auto-deploy off and health check `/health`. Choose an available name such as `briefready-api`. The root lockfile enables [uv](https://render.com/docs/uv-version). Pin [Python](https://render.com/docs/python-version) and uv to the locally verified versions. Let Render supply PORT and RENDER.
 
-Use one host, a single TLS reverse proxy and two loopback services. Expose only the public Next listener through the proxy. Keep the private API TLS listener on a separate loopback port, with a hostname that resolves locally and a certificate trusted by Node. Reject the private hostname on public interfaces. Keep certificate verification enabled. An internal CA may require server-side `NODE_EXTRA_CA_CERTS`. No public FastAPI origin, database or model key is required. Use the production controls above. Explicitly disable `LANGSMITH_TRACING` and `LOGFIRE_SEND_TO_LOGFIRE`. Keep local environment files out of the release.
+Build command
 
-Before handing out links, compare the reviewed revision with the public source and deployed revision. Test from an external network in a clean browser.
+```sh
+uv sync --frozen --no-dev
+```
 
-1. Check HTTPS redirects, certificate, CSP and framing policy on all three pages. Confirm the private upstream cannot be reached externally and legacy routes are unavailable.
-2. Paste a synthetic request with a conflict and exclusion. Verify unchecked consent, exact evidence, human resolution, separate question copy, approved checklist and PDF on desktop and phone.
+Start command
+
+```sh
+.venv/bin/python -m uvicorn api.main:app --host 0.0.0.0 --port "$PORT" --workers 1 --no-access-log --no-proxy-headers --limit-concurrency 64
+```
+
+Render environment
+
+```dotenv
+PYTHON_VERSION=3.14.7
+UV_VERSION=0.12.9
+APP_ENV=production
+DEBUG=false
+ENABLE_LEGACY_ROUTES=false
+CORS_ORIGINS=[]
+LANGSMITH_TRACING=false
+LOGFIRE_SEND_TO_LOGFIRE=false
+REQUESTS_PER_MINUTE=60
+AI_MAX_CONCURRENT=4
+AI_PER_CLIENT=2
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+Separately set `BRIEFREADY_PROXY_SECRET` on both hosts to the same 32 random bytes encoded as 64 lowercase hexadecimal characters. Generate once in a password manager or privately with `openssl rand -hex 32`. Never paste it into chat, source, build commands or browser settings. Use a unique secret independent of Groq. Production rejects missing or malformed configuration with 503 including the health probe. Render rejects non-production mode at startup. The server compares exactly one Authorization bearer header in constant time. No browser credential is forwarded. Rotate both copies together and redeploy both services if exposed.
+
+Leave database, tracing and Groq credentials unset. Rules are the default. Only after separate approval and quota verification, set `GROQ_API_KEY` on Render alone for consented review. Without a key opt-in falls back to rules. No live inference is required for deployment.
+
+Wait for a healthy deployment. Open the assigned HTTPS URL followed by `/health` and confirm 200 and production. A direct POST to `/api/v2/analyze` without authorization and GET `/openapi.json` must return 401. Stop if either succeeds. Retain the exact HTTPS origin without a path.
+
+#### 2. Vercel
+
+Import the same repository on Hobby with production branch `main`, root `frontend`, Next.js, Node 22.x, default output directory, Fluid compute on. Leave files outside the root excluded. [vercel.json](../frontend/vercel.json) sets `npm ci`, `npm run build` and Singapore (`sin1`). No start command. Set Production only:
+
+- `BRIEFREADY_API_ORIGIN` to the actual Render HTTPS origin.
+- `BRIEFREADY_PROXY_SECRET` as a Secret matching Render.
+
+Keep `BRIEFREADY_LOCAL_TEST`, public copies of these variables, provider keys and all DB credentials unset. Preview deployments have no production access. Check the selected commit before deploying. Add a [WAF rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) for POST to `/api/v2/analyze`, fixed window 60 requests per 60 seconds by IP, deny excess requests. Backend peer limits may be shared by multiple visitors. The application enforces body and read limits after platform ingress. Verify edge buffering, log privacy and rate limits separately. Do not accept confidential traffic with unverified host controls.
+
+After 15 minutes idle [Render Free](https://render.com/docs/free) can need about a minute to wake. Check a cold request as well as a warm one. A platform timeout or HTML response may require a manual retry. Before demonstrating, open health once and confirm readiness. Do not use keep-alive automation. [Fluid compute](https://vercel.com/docs/functions/configuring-functions/duration) supports the configured function duration.
+
+#### Hosted release check
+
+Check both deployed revisions against the approved commit. Verify externally in a signed-out browser.
+
+1. Check TLS, CSP, framing policy and 200 on all three pages. Check Render health and unauthorized rejection again. Confirm the browser calls only the Vercel origin and sees no server credentials.
+2. Paste a synthetic request containing an exclusion and conflicting dates. Verify unchecked consent, rules mode, exact evidence, human resolution, separate question copy, approved checklist and PDF on desktop and phone.
 3. Reject a finding after a manual edit. Confirm clipboard and native printing stay locked until reconciliation. Check retry after network interruption. Reload to check that the text clears.
-4. Verify no-store headers and sanitized platform logs. Check the internal health probe and edge limits with controlled synthetic traffic. Keep the recorded demo available if any public check fails.
+4. Verify no-store headers, sanitized platform logs and edge limits. If checks fail, suspend the exposed service or restore a verified authenticated pair. Never revert to an unauthenticated public backend. Keep the recorded demo available.
 
 ## Isolated and deferred routes
 

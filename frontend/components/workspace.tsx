@@ -274,6 +274,11 @@ export function Workspace() {
               Cancel analysis
             </Button>
           )}
+          {busy && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              The first request after inactivity can take about a minute.
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-destructive text-sm input-error">
               {error}

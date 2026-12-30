@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 4A are approved. Phases 4B–4E were reviewed. The authorized local competition sprint supersedes the earlier freeze. External release is pending. Human testing is pending. Phase 5 requires explicit approval.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 4A are approved. Phases 4B–4E were reviewed. The authorized local competition sprint supersedes the earlier freeze. External release is pending. Human testing is pending. Phase 5 preparation is approved. Git publication awaits review.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -244,6 +244,6 @@ anonymized study materials such as the interview guide, notes template and repor
 - Rate-limit analysis, test prompt injection, and cover API routes, DB sessions,
   graph nodes, semantic checks and fallback with the existing unittest suite in
   `tests/`. Verify the full paste-to-copy flow with Playwright.
-- Test the public frontend and API in a fresh browser. Vercel and Render are
-  possible hosts. Require validated evidence for confirmed source claims, clear
+- Test the public frontend and API in a fresh browser. Use Vercel and Render from the same approved `main` revision.
+  Follow the [deployment handoff](API_CONTRACT.md#production-handoff). Require validated evidence for confirmed source claims, clear
   unresolved items and documented research limitations before submission.
