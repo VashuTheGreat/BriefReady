@@ -1,0 +1,115 @@
+# BriefReady verification log
+
+30 December 2026 · Phase 0 · branch `feat/siddharth-round2` · base `1883d2d`.
+See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
+Current status appears first. The historical checks below predate Phase 0.
+
+| Task | Actual status | Evidence |
+|---|---|---|
+| 0.1 | Verified | Clean feature branch before edits. HEAD matched audit commit and local main. Origin points to VashuTheGreat/BriefReady. No fetch or remote changes. |
+| 0.2 | Written and checked | AGENTS.md, MASTER_PLAN.md, PROGRESS.md and API_CONTRACT.md. Older documentation retained. |
+| 0.3 | Verified locally | Frozen setup, FastAPI import, Uvicorn startup and shutdown, HTTP checks and configuration tests below. |
+| 0.4 | Verified at contract level | Models, adapter, v1 consent guard, schema examples and compatibility tests. No v2 route. |
+| 0.5 | Documented | Eleven processing steps, privacy boundaries and migration in API_CONTRACT.md. Implementation pending future phases. |
+| 0.6 | Passed | 13 unittest cases passed, zero failures, errors or skips. |
+| 1.1, 1.2 | Not started | Await Phase 1 approval. |
+| 2.1, 2.2, 2.3 | Planned | No local extraction, semantic gate, fallback or v2 endpoint yet. |
+| 3.1–3.4 | Planned | Integration, manual clarification, browser verification and P1 print-to-PDF pending. |
+| 4.1, 4.2, 4.3, 4.4 | Planned | Public safety, scenario tests, labelled evaluation and research outstanding. |
+| 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
+
+## Phase 0.1 · Team specification reconciliation · 30 December 2026
+
+**Phase 0 is complete. Phase 0.1 was approved. Phase 1 awaits explicit execution approval.** This
+documentation review is separate from preflight task 0.1. The team-supplied
+rubric reserves 15 points for three new Round 3 proposals. Original commitments
+remain Round 2 deliverables. See [the scope](MASTER_PLAN.md) and
+[manual clarification contract](API_CONTRACT.md).
+
+The two historical root files `objective.md` and `Round2_selection.md` were absent
+from the checkout and local Git history. Current Markdown links were checked
+against local files. The Phase 0 results below are historical. They do not measure
+extraction accuracy or professional outcomes. No evaluation results or interviews
+were added in this review.
+
+## Reproduction and results
+
+- Shell Python 3.14.4, uv 0.12.9. Existing Python 3.14 pin retained.
+  `uv sync --frozen` used existing CPython 3.14.7, created ignored .venv, built
+  the local project and installed 85 packages after cache access was granted.
+  `uv lock --check --offline --no-cache --no-python-downloads` resolved 87 packages.
+  No changes to manifest or lock.
+- `.venv/bin/python -B -m unittest discover -s tests -v` passed 13/13.
+  Coverage includes blank and oversized messages, exact source, request fields,
+  strict consent, settings rejection of zero maximum pool size, v1 compatibility,
+  no graph without consent, canonical JSON round trip, documented examples,
+  emoji and CRLF spans, missing and human provenance, checklist eligibility,
+  unresolved conflicts, question order and conservative adapter behavior.
+- For isolated runtime checks, explicitly override DATABASE_URL, GROQ_API_KEY,
+  LANGSMITH_API_KEY and LOGFIRE_TOKEN with empty strings. Set LANGSMITH_TRACING
+  and LOGFIRE_SEND_TO_LOGFIRE to false. Do not rely on local .env defaults.
+  Run `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000`
+  under those overrides. The audit used an ephemeral loopback port instead.
+- FastAPI import and async ASGI lifespan passed. The synchronous TestClient
+  attempt stalled and was interrupted. The sandbox denied socket creation,
+  then an approved loopback Uvicorn check succeeded. Startup skipped DB setup,
+  app.state.db_engine was None and shutdown completed.
+- Both ASGI and Uvicorn returned HTTP 200 for /health (ok), /openapi.json
+  (five paths, consent default false) and /api/v1/categories/ (eight categories).
+  Uvicorn returned 503 for POST /api/v1/analyze without a DB.
+- Separate async ASGI checks with the DB dependency stubbed returned 409 for
+  omitted and false consent, 422 for string consent and blank input. Graph
+  construction was never called. Production database and paid AI were not used.
+- `git diff --check` passed. No commits, pushes, merges or deployment.
+
+## Release blockers
+
+The DB-dependent v1 analysis and session routes must be kept private. Access controls are still pending. Its successful AI and persistence
+path was not exercised. Session ownership, content telemetry, rate limiting and
+production configuration still need review. Canonical shape checks cannot prove
+semantic accuracy. No model quality, research or public readiness claims are made.
+
+## Historical record · 29 December 2026
+
+Vansh Sharma’s backend snapshot covered branch `agent` at `1677447` plus
+then-uncommitted database, LangSmith and session changes. The database work
+landed in `17a993b` and was merged into main by `1883d2d`. These are prior
+team observations, separate from the isolated Phase 0 checks above.
+
+### Runtime and database at that time
+
+- [x] `pyproject.toml`, `uv.lock`, `.env.example`, and `Makefile` (`dev` and `start` targets using `uvicorn api.main:app`) are in place, including `psycopg[binary,pool]` (`3.3.11` / `3.3.4`) and `sqlalchemy[asyncio]` (`2.1.10`).
+- [x] Settings loaded via Pydantic Settings in `src/config/settings.py`: app metadata, `GROQ_*`, `LOGFIRE_*`, `LANGSMITH_*` (`TRACING`, `API_KEY`, `PROJECT`, `ENDPOINT`), and Postgres settings (`DATABASE_URL`, `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE`, `DB_CONNECT_TIMEOUT`, `DB_SSLMODE`). `NEON_API_KEY` is intentionally omitted because Neon SQL connections only require `DATABASE_URL`.
+- [x] Logfire setup in `src/core/logger.py`; LangSmith initializer in `src/core/langsmith.py` (`configure_langsmith`, `get_langsmith_client`); FastAPI startup/shutdown lifecycle in `src/core/startup.py` wiring Logfire, logger, LangSmith, and Neon PostgreSQL.
+
+- [x] `src/services/database/postgres.py` provides SQLAlchemy 2.0 Async `Base`, URL normalization (`postgresql://` / `postgres://` → `postgresql+psycopg://`), `init_database()` (runs `SELECT 1` and `Base.metadata.create_all`; skips gracefully when `DATABASE_URL` is empty), `close_database()`, `get_db_session()` FastAPI dependency (rolls back on error; HTTP `503` if uninitialized), `get_db_engine()`, `get_session_factory()`, and `check_database_health()`.
+- [x] `api/schemas/tables/analysis_table.py` defines `AnalysisTable(Base)` (`__tablename__ = "analysis"`) with UUID `id` (`String(64)` PK), `session_name`, nullable `JSONB` columns (`user_message`, `project_summary`, `requirements`, `clarification_questions`), `created_at`, and `updated_at`.
+
+FastAPI used lifespan hooks, CORS, a global Logfire exception handler and router
+mounting. `AgentState` held category, chat history, parallel outputs and final
+`AgentOutput`. The project, requirements and question prompts used
+`ChatPromptTemplate` with optional history. Graph compilation attempted Mermaid
+PNG rendering with error handling. The [API contract](API_CONTRACT.md) records
+the route inventory and corrects the earlier temperature-zero and deterministic
+short-ID descriptions.
+
+### Reported checks
+
+- [x] `ruff check .` passed with `0` errors (`All checks passed!`).
+- [x] Verified OpenAPI paths: `['/api/v1/analyze', '/api/v1/categories/', '/api/v1/sessions/', '/api/v1/sessions/{session_id}', '/health']`.
+- [x] **Live NeonDB check:** `init_database()` connected directly via `DATABASE_URL` (`CONNECTED: True`), created the `analysis` table automatically, `check_database_health()` returned `HEALTHY: True`, and `close_database()` closed cleanly.
+- [x] Verified `configure_langsmith()` disabled/enabled behavior and startup hook integration (`app.state.langsmith_enabled`).
+- [x] Verified mocked async session CRUD (`create_session`, `get_all_sessions`, `get_session`, `update_session`), analysis DB persistence (create, update existing `session_id`, `404` on unknown `session_id`), parallel graph execution, `schema_without_id` binding, and `A`/`R`/`U`/`Q` ID generation.
+- [x] Verified `graph.png` exists at the repository root.
+
+> **Note:** Graph inference checks above used **mocked LLM responses**. Live Groq inference, remote LangSmith trace ingestion, and Logfire cloud export have not yet been verified end to end.
+
+### Outstanding work at that time
+
+The planning documents existed but the root README lacked setup instructions.
+Tests and evals contained only package markers. Evidence verification, conflict
+detection, fallback, rate limiting, review and export, frontend, labelled data,
+interviews, deployment and submission were pending. The earlier backlog proposed
+pytest, a session-based workspace and separate v1 actions. The current plan uses
+unittest and stateless public analysis. For future persisted schema changes,
+the team proposed Alembic migrations beyond startup table creation.

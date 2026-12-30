@@ -4,40 +4,39 @@ The agreed Round 2 validation strategy combines **both quantitative AI evaluatio
 
 ---
 
-## 1. Round 1 Proposal Targets vs Round 2 Expanded Plan
+## 1. Round 2 evaluation targets
 
-| Item | Round 1 Proposal Target | Round 2 Master Plan Target | Current Actual |
-| --- | --- | --- | --- |
-| Unsupported confirmed items | `0` on labelled test set | As close to `0` as possible | Pending evaluation |
-| Requirement recall | `≥80%` | Measured alongside precision & F1 | Pending evaluation |
-| Labelled sample requests | `12–20` | `30–50` across project categories | Not yet created |
-| Professional interviews | `5–8` | `5–8` | Not yet conducted |
+| Measure | Target or method | Actual status |
+|---|---|---|
+| Unsupported confirmed requirements | Aim for zero on the labelled set | Unmeasured |
+| Explicit requirement recall | Original target ≥80% | Unmeasured |
+| Exact quotations and offsets | Verify every source-backed confirmed and unclear item | Unmeasured |
+| Labelled requests | 12–20 across all eight categories | Pending |
+| Professional interviews | 5–8 consenting participants where feasible | No findings recorded |
+| Brief preparation time | Compare manual and assisted completion times | Unmeasured |
 
----
+Publish methods, actual sample sizes, measured results, failure examples and limitations
+on `/evaluation`. Explain recruitment or coverage shortfalls. Keep the Phase 0
+contract tests separate from extraction metrics and participant results.
 
-## 2. Quantitative AI Evaluation Plan
+## 2. Quantitative evaluation plan
 
-### 2.1 Labelled Ground-Truth Dataset
+### 2.1 Labelled ground-truth dataset
 
-Target: **30–50** project requests across multiple categories (generic scope):
-
-| Category | Target Examples |
-| --- | --- |
-| Website development | 8 |
-| Mobile applications | 6 |
-| UI/UX design | 6 |
-| Software / dashboard | 6 |
-| Marketing / business | 6 |
-| Other / custom projects | 4–18 |
+Plan one request per [supported category](PROJECT_OVERVIEW.md) and 4–12 more
+covering negation, optional scope, contradictions, ambiguous language, Unicode
+and multiline sources. Evaluate gaps in context. A design project need not specify
+a payment gateway. Keep web, mobile, general software, dashboards, design,
+marketing, business operations and other projects distinct.
 
 **Required labels per test case:**
 
 - Expected requirements & category
-- Expected status (`confirmed` / `unclear`)
-- Exact evidence quote & character offsets
+- Expected status (`confirmed` / `unclear` / `missing`)
+- Exact quote and code-point offsets for source items, null evidence for gaps
 - Ambiguous phrases
 - Contextually relevant missing information
-- Conflicts / contradictions (if any)
+- Separate conflicts linking unresolved unclear items
 - Expected clarification questions
 
 **Data provenance rules:**
@@ -50,16 +49,18 @@ Target: **30–50** project requests across multiple categories (generic scope):
 | Metric | Definition / What It Proves |
 | --- | --- |
 | **Precision** | Correct extracted requirements ÷ Total extracted requirements |
-| **Recall** | Correct extracted requirements ÷ Total ground-truth requirements |
+| **Recall** | Correctly matched explicit requirements ÷ all annotated explicit requirements, each counted once |
 | **F1 score** | Harmonic mean of Precision and Recall |
-| **Evidence accuracy** | How often quote & offsets match and genuinely support the requirement |
+| **Exact quote accuracy** | Verbatim quotations ÷ all source-backed confirmed and unclear items, counting absent quotes as errors |
+| **Offset accuracy** | Items matching the annotated occurrence and exact original slice ÷ the same denominator |
+| **Unsupported confirmed count** | Count confirmed claims without semantic support, including reversed negations and ignored conditions, even when the quote matches |
 | **Unsupported-confirmed rate** | Unsupported confirmed requirements ÷ Total confirmed requirements |
 | **Ambiguity classification** | How well genuinely vague wording is flagged |
 | **Question relevance** | Whether generated questions are useful, necessary, and tied to open gaps |
 | **Latency** | Analysis execution time per request |
 | **Schema validation & fallback checks** | Whether responses reliably conform to Pydantic schemas / handle LLM errors |
 
-**Reproducibility rule:** Define the scoring rubric before running evaluation, and record the **dataset version**, **run date**, **model/config**, and **saved raw outputs**.
+**Reproducibility rule:** Define the scoring rubric before running evaluation, and record the **dataset version**, **run date**, **model/config**, and **anonymized evaluation outputs**. Report counts and denominators. Mark undefined rates as unavailable.
 
 ### 2.3 Independent Human Review
 
@@ -127,7 +128,16 @@ Recruit people who genuinely receive client requirements and deliver projects:
 - Concrete product changes actually made because of feedback
 - Known limitations
 
-### 3.5 Recruitment Channels
+### 3.5 Manual versus assisted brief preparation
+
+With consent, give each participant two comparable synthetic requests. Alternate
+which method they try first. Time from reading the request to a reviewed, copy-ready
+brief, including corrections. Apply the same quality checklist to both. Report
+paired sample size, median minutes per method, paired differences and incomplete
+attempts. Distinguish interview participation from completed timing comparisons.
+If timing is infeasible, state why and make no time-saving claim.
+
+### 3.6 Recruitment Channels
 
 - LinkedIn connections & professional communities
 - Local design/development groups
