@@ -1,8 +1,8 @@
 # BriefReady verification log
 
-30 December 2026 · Phase 0 · branch `feat/siddharth-round2` · base `1883d2d`.
+30 December 2026 · Phase 1 review · branch `feat/siddharth-round2` · checkpoint `426a123`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
-Current status appears first. The historical checks below predate Phase 0.
+Current status appears first. Phase 0 started at `1883d2d`.
 
 | Task | Actual status | Evidence |
 |---|---|---|
@@ -12,15 +12,54 @@ Current status appears first. The historical checks below predate Phase 0.
 | 0.4 | Verified at contract level | Models, adapter, v1 consent guard, schema examples and compatibility tests. No v2 route. |
 | 0.5 | Documented | Eleven processing steps, privacy boundaries and migration in API_CONTRACT.md. Implementation pending future phases. |
 | 0.6 | Passed | 13 unittest cases passed, zero failures, errors or skips. |
-| 1.1, 1.2 | Not started | Await Phase 1 approval. |
+| 1.1 | Verified locally | Production build and browser checks passed for all three routes. |
+| 1.2 | Verified locally | Keyboard review, examples, input validation, reset, consent and fixture schemas checked. |
 | 2.1, 2.2, 2.3 | Planned | No local extraction, semantic gate, fallback or v2 endpoint yet. |
 | 3.1–3.4 | Planned | Integration, manual clarification, browser verification and P1 print-to-PDF pending. |
 | 4.1, 4.2, 4.3, 4.4 | Planned | Public safety, scenario tests, labelled evaluation and research outstanding. |
 | 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
 
+## Phase 1 · Engineering and repository hygiene · 30 December 2026
+
+Technical approval received. Visual review remains pending. Phase 2 has not started.
+
+- Added permanent contributor standards and corrected ignore rules. Git checks
+  confirmed 30 private or generated paths were excluded and 20 required paths
+  stayed trackable, including frontend environment examples. No tracked files
+  matched the ignore rules.
+- A pattern scan of 89 tracked and candidate files found no apparent credentials.
+  Manual fixture review found synthetic requests only. Emoji occurrences were
+  legitimate Unicode examples or tests and were retained.
+- TypeScript, ESLint, production build and Git whitespace checks passed.
+  Frontend unit tests passed 7/7, Chrome regression tests 8/8 and backend tests 13/13.
+
+## Phase 1 · Frontend foundation · 30 December 2026
+
+Implementation complete for review. No Phase 2 execution, deployment or live analysis.
+From `frontend/` use Node 22.24.0 and npm 10.9.9. Run `npm ci` on a fresh checkout,
+then `npm run dev` for http://127.0.0.1:3000. The production check uses
+`npm run build` followed by `npm run test:e2e` with installed Chrome on a temporary loopback server.
+
+- Next.js App Router, React, TypeScript, Tailwind, Lucide, local Geist and Instrument Serif
+  fonts, and shadcn/ui New York button, checkbox and tabs. Zod validates the
+  canonical contract. The typed v2 client is isolated from preview mode.
+- `npm run typecheck`, `npm run lint` and the production build passed. The sandbox
+  blocked npm downloads, build subprocess output and loopback testing. Approved
+  runs succeeded. npm flagged ESLint 9 as deprecated.
+- `npm test` passed 7/7. All three synthetic fixtures separately validated against
+  Python CanonicalAnalysisResponse. Existing Python regression tests passed 13/13.
+- Playwright passed 8/8 after correcting a scope selector to use its combobox role.
+  Chrome screenshots in ignored `frontend/test-results/` cover 320, 390, 820 and
+  1440 CSS pixels. Tests exercised Unicode highlighting via keyboard, editing,
+  rejection, conflict resolution, checklists, independent clipboard actions,
+  copy denial, draft preservation and custom input without API calls.
+- Examples show prewritten results. Custom requests support local manual review.
+  Edits and answer notes are in memory only. No answer reanalysis, public deployment,
+  PDF export, professional outcomes or extraction metrics are claimed.
+
 ## Phase 0.1 · Team specification reconciliation · 30 December 2026
 
-**Phase 0 is complete. Phase 0.1 was approved. Phase 1 awaits explicit execution approval.** This
+**Phase 0 is complete. Phase 0.1 was approved. Phase 1 was subsequently authorized at `426a123`.** This
 documentation review is separate from preflight task 0.1. The team-supplied
 rubric reserves 15 points for three new Round 3 proposals. Original commitments
 remain Round 2 deliverables. See [the scope](MASTER_PLAN.md) and
@@ -32,7 +71,7 @@ against local files. The Phase 0 results below are historical. They do not measu
 extraction accuracy or professional outcomes. No evaluation results or interviews
 were added in this review.
 
-## Reproduction and results
+## Phase 0 reproduction and results
 
 - Shell Python 3.14.4, uv 0.12.9. Existing Python 3.14 pin retained.
   `uv sync --frozen` used existing CPython 3.14.7, created ignored .venv, built

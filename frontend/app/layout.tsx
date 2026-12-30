@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import "@fontsource-variable/geist/index.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "./globals.css";
+import { Header } from "@/components/header";
+export const metadata: Metadata = {
+  title: {
+    default: "BriefReady — Clarity before commitment.",
+    template: "%s · BriefReady",
+  },
+  description:
+    "Review client requests, check the evidence and build a project brief.",
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute bg-white p-3 z-50"
+        >
+          Skip to content
+        </a>
+        <Header />
+        {children}
+      </body>
+    </html>
+  );
+}

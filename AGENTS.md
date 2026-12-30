@@ -21,3 +21,16 @@ Link to the owning document instead of maintaining parallel trackers.
 - Startup can create database tables. Run runtime checks with database and provider credentials
   explicitly empty, LangSmith tracing and Logfire export disabled, and no production settings.
   Bind only to loopback. Do not expose v1 sessions to the public.
+
+## Engineering standards for every phase
+
+- Use concise, professional names and documentation. Explain non-obvious decisions
+  without generic AI-generated commentary, decorative banners or redundant abstractions.
+- Do not use decorative emoji in source, comments, docstrings, logs, errors, commit
+  messages, documentation or product UI. Use Lucide or accessible SVG icons.
+  Preserve emoji in user input and legitimate Unicode fixtures and tests.
+- Keep the repository production-ready. Remove unused imports, dead code and
+  unnecessary dependencies when safe. Keep generated files and private data out of Git.
+- Never fabricate functionality, evaluation results, test outcomes or research findings.
+  Clearly label simulations and pending work. Update existing documentation and
+  avoid unnecessary new files.

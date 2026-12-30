@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phase 0 is complete. Phase 1 awaits explicit execution approval.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 and 0.1 are approved. Phase 1 is implemented and awaiting review. Phase 2 has not started.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -49,6 +49,8 @@ AI credentials, and require per-request consent for external AI.
 | 0.6 | P0 | Both | 0.4 | Reproducible input, consent, response, evidence and compatibility tests |
 
 ## Phase 1 · Frontend foundation
+
+Tasks 1.1 and 1.2 passed local verification against synthetic examples and manual input. See [verification results](PROGRESS.md). Live analysis remains in Phases 2–3.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|
