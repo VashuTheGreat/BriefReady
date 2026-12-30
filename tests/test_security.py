@@ -10,6 +10,7 @@ from src.config.settings import Settings
 from src.core import startup
 from src.services.analysis import engine
 
+TEST_SECRET = "c" * 64
 PATH = "/api/v2/analyze"
 MESSAGE = {"client_message": "Design a poster."}
 AI = {**MESSAGE, "ai_consent": True}
@@ -17,6 +18,7 @@ PRIVATE = "synthetic-private-marker"
 
 
 def build(**kwargs):
+    kwargs.setdefault("app_env", "test")
     return create_app(Settings(_env_file=None, **kwargs))
 
 
@@ -31,8 +33,17 @@ class SecurityTests(unittest.IsolatedAsyncioTestCase):
     async def test_public_inventory(self):
         for app in (
             build(),
-            build(app_env="production", debug=True, enable_legacy_routes=True),
-            build(app_env="staging", enable_legacy_routes=True),
+            build(
+                app_env="production",
+                debug=True,
+                enable_legacy_routes=True,
+                briefready_proxy_secret=TEST_SECRET,
+            ),
+            build(
+                app_env="staging",
+                enable_legacy_routes=True,
+                briefready_proxy_secret=TEST_SECRET,
+            ),
         ):
             self.assertFalse(app.debug)
             self.assertEqual(
@@ -48,10 +59,44 @@ class SecurityTests(unittest.IsolatedAsyncioTestCase):
                     ("GET", "/docs"),
                     ("GET", "/redoc"),
                 ]:
-                    response = await http.request(method, url)
+                    response = await http.request(
+                        method, url, headers={"Authorization": f"Bearer {TEST_SECRET}"}
+                    )
                     self.assertEqual(response.status_code, 404)
         dev = build(app_env="development", enable_legacy_routes=True)
         self.assertIn("/api/v1/analyze", dev.openapi()["paths"])
+
+    async def test_render_authentication_before_body_or_quota(self):
+        app = build(
+            app_env="production",
+            render=True,
+            briefready_proxy_secret=TEST_SECRET,
+            requests_per_minute=1,
+        )
+        auth = ("Authorization", f"Bearer {TEST_SECRET}")
+        async with client(app) as http:
+            self.assertEqual((await http.get("/health")).status_code, 200)
+            for headers in ([], [("Authorization", "Bearer invalid")], [auth, auth]):
+                response = await http.post(PATH, headers=headers, content=b"invalid")
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.headers["cache-control"], "no-store")
+                self.assertNotIn(TEST_SECRET, response.text)
+            self.assertEqual((await http.get("/openapi.json")).status_code, 401)
+            result = await http.post(PATH, headers=[auth], json=MESSAGE)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json()["processing_mode"], "rules")
+            self.assertNotIn(TEST_SECRET, result.text)
+
+    async def test_render_misconfiguration_fails_closed(self):
+        with self.assertRaises(RuntimeError):
+            build(render=True, app_env="development", enable_legacy_routes=True)
+        for secret in ("", "short", "z" * 64):
+            app = build(
+                app_env="production", render=True, briefready_proxy_secret=secret
+            )
+            async with client(app) as http:
+                self.assertEqual((await http.get("/health")).status_code, 503)
+                self.assertEqual((await http.post(PATH, json=MESSAGE)).status_code, 503)
 
     async def test_stateless_lifespan(self):
         app = build(

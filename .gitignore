@@ -37,6 +37,7 @@ Thumbs.db
 
 # Local credentials and configuration
 .envrc
+.vercel/
 .pgpass
 .pg_service.conf
 .netrc

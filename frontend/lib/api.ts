@@ -17,8 +17,8 @@ export async function analyze(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
-      : AbortSignal.timeout(20000),
+      ? AbortSignal.any([signal, AbortSignal.timeout(125_000)])
+      : AbortSignal.timeout(125_000),
     cache: "no-store",
     credentials: "omit",
     redirect: "error",

@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Local competition candidate · branch `feat/siddharth-round2` · base `721a922`.
+30 December 2026 · Phase 5 preparation · branch `feat/round2-deployment` · base `b690c05`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -22,7 +22,15 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 4.1 | Locally verified | Legacy isolation, stateless startup, request limits, consent, proxy, CSP, headers and logging. Hosting controls outstanding. |
 | 4.2, 4.3 | Verified locally | Four synthetic cohorts, all eight categories. Three paired reviews accepted. 12 live G-Eval batches completed after the earlier 404. |
 | 4.4 | Materials prepared | Consent, timed tasks, questionnaire and blank template ready. Zero participants recorded. |
-| 5.1, 6.1, 6.2 | Pending review | Local demo, report and source snapshot prepared. No deployment or submission performed. |
+| 5.1 | Local verification passed | Render and Vercel configuration prepared. Hosted checks pending. |
+| 6.1, 6.2 | Pending review | Local demo, report and source snapshot prepared. No deployment or submission performed. |
+
+## Phase 5 · 30 December 2026
+
+- Task 5.1. PR #4 merged at `b690c05`. The [Render and Vercel handoff](API_CONTRACT.md#production-handoff) requires the subsequent authenticated backend and proxy revision on main. No hosted services provisioned or verified.
+- Python 3.14.7 and uv 0.12.9 installed the frozen production dependencies into an isolated environment from cache. A clean frontend-only npm install from cache and production webpack build passed on Node 22.24.0. The generated function manifest specifies 120 seconds. No server variable names were found in static client bundles.
+- 117 checks passed. Python 70 (same pytest suite with 85 subtests), frontend units 13, production Chrome 34. TypeScript, ESLint, Ruff and Git whitespace checks passed. Tests covered missing, invalid and duplicate authorization, invalid Render mode, protected schema, anonymous health and proxy replacement of client credentials. No external inference or database access.
+- A separate loopback Chrome check delayed the isolated backend by 61 seconds. One analysis returned HTTP 200 in rules mode in 61.109 seconds. Real cold starts, firewall behavior, platform logs, HTTPS and signed-out hosted use still need verification.
 
 ## Semantic evaluation · 30 December 2026
 
@@ -34,7 +42,7 @@ Current status appears first. Phase 0 started at `1883d2d`.
 - Tasks 3.1–3.4. Shortened the mobile answer review, kept the decision button in view, restored focus from the evidence panel and clarified checklist inclusion and approval. First-run results lead the dashboard with expandable scoring details.
 - Tasks 4.1–4.3. All 110 existing checks plus one new mobile regression passed. Python unittest and pytest each exercised the same 66 tests. Pytest also reported 85 subtests. Frontend units 13/13 and production Playwright 32/32 in 40.1 seconds. Eight widths, 12 axe scans without reported violations. Build, TypeScript, ESLint, Ruff and whitespace checks passed. Regression coverage includes scope polarity, retractions, disputed counts, conditionals, stale clipboard and native print, and all 150 lines of the long PDF.
 - Task 4.3. Groq evaluator configuration corrected and 12 SDK mock checks passed offline. No new external inference or evaluator scores. See [evaluation](EVALUATION_AND_RESEARCH.md#evaluator-configuration-review--30-december-2026).
-- Tasks 5.1–6.2. Production captures under ignored `frontend/tests/artifacts/polish/`. Local review materials under ignored `submission-local/final/`. Public checks in [deployment handoff](API_CONTRACT.md#single-host-release-check) await approval. No public deployment, external submission or new research findings.
+- Tasks 5.1–6.2. Production captures under ignored `frontend/tests/artifacts/polish/`. Local review materials under ignored `submission-local/final/`. Public checks in [deployment handoff](API_CONTRACT.md#production-handoff) await approval. No public deployment, external submission or new research findings.
 
 ## Competition release sprint · 30 December 2026
 

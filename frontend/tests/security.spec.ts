@@ -1,11 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, request as http } from "@playwright/test";
 
 const backend = "http://127.0.0.1:8197";
+const authorization = "Bearer " + "b".repeat(64);
 const api = "/api/v2/analyze";
 test("Real backend inventory excludes legacy routes and interactive docs", async ({
   request,
 }) => {
-  const schema = await (await request.get(backend + "/openapi.json")).json();
+  const headers = { authorization };
+  const schema = await (
+    await request.get(backend + "/openapi.json", { headers })
+  ).json();
   expect(Object.keys(schema.paths).sort()).toEqual([
     "/api/v1/categories/",
     api,
@@ -21,13 +25,16 @@ test("Real backend inventory excludes legacy routes and interactive docs", async
     ["GET", "/docs/oauth2-redirect"],
     ["GET", "/redoc"],
   ]) {
-    const result = await request.fetch(backend + path, { method });
+    const result = await request.fetch(backend + path, { method, headers });
     expect(result.status(), method + " " + path).toBe(404);
   }
   expect((await request.get(backend + "/health")).status()).toBe(200);
   expect(
-    (await (await request.get(backend + "/api/v1/categories/")).json())
-      .category,
+    (
+      await (
+        await request.get(backend + "/api/v1/categories/", { headers })
+      ).json()
+    ).category,
   ).toHaveLength(8);
 });
 test("Production headers, nonces and safe API failures on both hops", async ({
@@ -49,8 +56,10 @@ test("Production headers, nonces and safe API failures on both hops", async ({
     nonces.add(nonce!);
   }
   expect(nonces.size).toBe(4);
+  const direct = await http.newContext({ extraHTTPHeaders: { authorization } });
   for (const url of [api, backend + api]) {
-    const ok = await request.post(url, {
+    const client = url === api ? request : direct;
+    const ok = await client.post(url, {
       data: { client_message: "Build a website." },
     });
     expect(ok.status()).toBe(200);
@@ -60,7 +69,7 @@ test("Production headers, nonces and safe API failures on both hops", async ({
       "default-src 'none'",
     );
     expect(ok.headers()["access-control-allow-origin"]).toBeUndefined();
-    const invalid = await request.post(url, {
+    const invalid = await client.post(url, {
       data: { client_message: "synthetic-private-marker", ai_consent: 1 },
     });
     expect(invalid.status()).toBe(422);
@@ -68,19 +77,33 @@ test("Production headers, nonces and safe API failures on both hops", async ({
     expect(invalid.headers()["cache-control"]).toContain("no-store");
     expect(
       (
-        await request.post(url, {
+        await client.post(url, {
           headers: { "Content-Type": "application/json" },
           data: "x".repeat(262145),
         })
       ).status(),
     ).toBe(413);
-    const ambiguous = await request.post(url, {
+    const ambiguous = await client.post(url, {
       headers: { "Content-Type": "application/json" },
       data: '{"client_message":"synthetic","ai_consent":false,"ai_consent":true}',
     });
     expect(ambiguous.status()).toBe(422);
-    expect((await request.get(url)).status()).toBe(405);
+    expect((await client.get(url)).status()).toBe(405);
   }
+  await direct.dispose();
+});
+test("Direct analysis is denied while the proxy supplies its own credentials", async ({
+  request,
+}) => {
+  const options = {
+    headers: { authorization: "Bearer invalid" },
+    data: { client_message: "Design a poster." },
+  };
+  expect((await request.post(backend + api, options)).status()).toBe(401);
+  expect((await request.post(backend + api)).status()).toBe(401);
+  const result = await request.post(api, options);
+  expect(result.status()).toBe(200);
+  expect(await result.text()).not.toContain(authorization);
 });
 test("Client markup is inert and not stored in browser storage", async ({
   page,

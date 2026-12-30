@@ -1,5 +1,7 @@
 import { requestSchema, responseSchema } from "../../../../lib/contract";
 
+export const maxDuration = 120;
+
 const headers = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
@@ -19,7 +21,7 @@ function endpoint() {
     url.protocol === "http:" &&
     url.hostname === "127.0.0.1" &&
     (process.env.NODE_ENV === "development" ||
-      process.env.BRIEFREADY_LOCAL_TEST === "1");
+      (process.env.BRIEFREADY_LOCAL_TEST === "1" && !process.env.VERCEL));
   if (
     (url.protocol !== "https:" && !local) ||
     url.username ||
@@ -29,14 +31,29 @@ function endpoint() {
     url.pathname !== "/"
   )
     throw new Error("Invalid API origin");
-  return new URL("/api/v2/analyze", url);
+  const secret = process.env.BRIEFREADY_PROXY_SECRET;
+  if ((!local || secret) && !/^[0-9a-f]{64}$/.test(secret ?? ""))
+    throw new Error("Invalid proxy configuration");
+  return {
+    url: new URL("/api/v2/analyze", url),
+    headers: {
+      "Content-Type": "application/json",
+      ...(secret ? { Authorization: `Bearer ${secret}` } : {}),
+    },
+  };
 }
-async function readBounded(message: Request | Response, max: number) {
+async function readBounded(
+  message: Request | Response,
+  max: number,
+  signal?: AbortSignal,
+) {
   const length = message.headers.get("content-length");
   if (length !== null && (!/^\d+$/.test(length) || Number(length) > max))
     return null;
   const reader = message.body?.getReader();
   if (!reader) return "";
+  const stop = () => void reader.cancel().catch(() => {});
+  signal?.addEventListener("abort", stop, { once: true });
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let size = 0;
   let text = "";
@@ -52,6 +69,7 @@ async function readBounded(message: Request | Response, max: number) {
       text += decoder.decode(value, { stream: true });
     }
   } finally {
+    signal?.removeEventListener("abort", stop);
     reader.releaseLock();
   }
 }
@@ -68,7 +86,9 @@ export async function POST(request: Request) {
   let input;
   let body;
   try {
-    const text = await readBounded(request, 256 * 1024);
+    const upload = AbortSignal.timeout(10_000);
+    const text = await readBounded(request, 256 * 1024, upload);
+    if (upload.aborted) return failure(408);
     if (text === null) return failure(413);
     const parsed = requestSchema.safeParse(JSON.parse(text));
     if (!parsed.success) return failure(422);
@@ -79,11 +99,12 @@ export async function POST(request: Request) {
     return failure(400);
   }
   try {
-    const response = await fetch(endpoint(), {
+    const upstream = endpoint();
+    const response = await fetch(upstream.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: upstream.headers,
       body,
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(16000)]),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]),
       redirect: "error",
       cache: "no-store",
       credentials: "omit",

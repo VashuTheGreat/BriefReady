@@ -4,6 +4,7 @@ import { POST } from "../app/api/v2/analyze/route";
 import { examples } from "./fixtures";
 import { analyze } from "../lib/api";
 
+const testSecret = "a".repeat(64);
 const sample = examples[0];
 const body = JSON.stringify({
   client_message: sample.original_text,
@@ -22,6 +23,7 @@ function request(text = body, headers: Record<string, string> = {}) {
 test("Fixed upstream, strict request, no inherited cookies or forwarding headers", async (t) => {
   t.mock.property(process, "env", {
     ...process.env,
+    BRIEFREADY_PROXY_SECRET: testSecret,
     BRIEFREADY_API_ORIGIN: "https://api.example",
   });
   const upstream = t.mock.method(
@@ -32,7 +34,10 @@ test("Fixed upstream, strict request, no inherited cookies or forwarding headers
       assert.equal(options.credentials, "omit");
       assert.equal(options.cache, "no-store");
       assert.equal(options.redirect, "error");
-      assert.deepEqual(options.headers, { "Content-Type": "application/json" });
+      assert.deepEqual(options.headers, {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${testSecret}`,
+      });
       assert.equal(JSON.parse(String(options.body)).ai_consent, false);
       return Response.json(sample, {
         headers: { "Set-Cookie": "synthetic", "X-Private": "example" },
@@ -70,6 +75,7 @@ test("Production rejects missing, insecure and malformed upstream configuration"
     ...process.env,
     NODE_ENV: "production",
     BRIEFREADY_LOCAL_TEST: "",
+    BRIEFREADY_PROXY_SECRET: testSecret,
     BRIEFREADY_API_ORIGIN: "",
   };
   t.mock.property(process, "env", env);
@@ -88,11 +94,17 @@ test("Production rejects missing, insecure and malformed upstream configuration"
     env.BRIEFREADY_API_ORIGIN = origin;
     assert.equal((await POST(request())).status, 503);
   }
+  env.BRIEFREADY_API_ORIGIN = "https://api.example";
+  for (const secret of ["", "short", "z".repeat(64)]) {
+    env.BRIEFREADY_PROXY_SECRET = secret;
+    assert.equal((await POST(request())).status, 503);
+  }
   assert.equal(fetch.mock.callCount(), 0);
 });
 test("Timeout, upstream errors, unsafe payloads and retry headers are sanitized", async (t) => {
   t.mock.property(process, "env", {
     ...process.env,
+    BRIEFREADY_PROXY_SECRET: testSecret,
     BRIEFREADY_API_ORIGIN: "https://api.example",
   });
   const marker = "synthetic-private-marker";

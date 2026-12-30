@@ -8,9 +8,9 @@ and copy the agreed scope.
 
 ## Judge walkthrough
 
-[Round 2 source branch](https://github.com/VashuTheGreat/BriefReady/tree/feat/siddharth-round2) · [Official problem](https://docs.google.com/document/d/1eaj1BcBkqxv03VBtTcBCkiPiOsy82leh/edit) · [Submitted proposal](https://drive.google.com/file/d/1UPru4ezdf_rfIkqK6oNkQdWPO1RPN3ig/view)
+[Round 2 source branch](https://github.com/VashuTheGreat/BriefReady/tree/main) · [Official problem](https://docs.google.com/document/d/1eaj1BcBkqxv03VBtTcBCkiPiOsy82leh/edit) · [Submitted proposal](https://drive.google.com/file/d/1UPru4ezdf_rfIkqK6oNkQdWPO1RPN3ig/view)
 
-The release candidate is local. The published branch still needs the reviewed changes. The default branch lacks the product. No public deployment is verified.
+PR #4 merged into `main` at `b690c05`. Hosting requires the subsequent [Phase 5 configuration](docs/API_CONTRACT.md#production-handoff). No public deployment is verified.
 
 1. Start the services below. Open [the live local example](http://127.0.0.1:3000/workspace?example=mobile&run=1) or paste your own synthetic request. Leave AI off.
 2. Select live order tracking. Check the highlighted source. Compare both deadlines in Resolve conflict, then cancel to keep them open.
@@ -37,7 +37,7 @@ APP_ENV=test ENABLE_LEGACY_ROUTES=false DEBUG=false DATABASE_URL='' GROQ_API_KEY
 Run `cd frontend && npm run dev` in another terminal (pass `-- --port 3000`
 or unset `PORT` if root `.env` exported `PORT=8000`) and open
 [the workspace](http://127.0.0.1:3000/workspace). Only development defaults to
-a loopback API. Production requires a server-only `BRIEFREADY_API_ORIGIN`.
+a loopback API. Production requires server-only `BRIEFREADY_API_ORIGIN` on Vercel and matching `BRIEFREADY_PROXY_SECRET` values on both servers.
 See [production controls](docs/API_CONTRACT.md#production-controls) before hosting.
 
 ## Implementation and contributions
