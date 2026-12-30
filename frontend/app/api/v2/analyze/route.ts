@@ -12,6 +12,19 @@ function failure(status: number, retry?: string) {
     headers: { ...headers, ...(retry ? { "Retry-After": retry } : {}) },
   });
 }
+function publicWarning(warning: string) {
+  const diagnostic = warning.match(/Local rules were used \(([a-z_]+)\)\.$/);
+  if (!diagnostic) return warning;
+  const code = diagnostic[1];
+  if (
+    code === "timeout" ||
+    code === "provider_limit" ||
+    code === "provider_error"
+  )
+    return "AI review was unavailable. Local rules were used. You can retry later.";
+  return "Some AI suggestions could not be verified against your message. Local rules were used. Please review the highlighted evidence.";
+}
+
 function endpoint() {
   const origin =
     process.env.BRIEFREADY_API_ORIGIN ||
@@ -131,7 +144,10 @@ export async function POST(request: Request) {
       (!input.ai_consent && result.data.processing_mode !== "rules")
     )
       return failure(502);
-    return Response.json(result.data, { headers });
+    return Response.json(
+      { ...result.data, warnings: result.data.warnings.map(publicWarning) },
+      { headers },
+    );
   } catch (e) {
     return failure(e instanceof Error && e.name === "TimeoutError" ? 504 : 503);
   }

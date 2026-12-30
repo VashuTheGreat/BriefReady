@@ -249,7 +249,7 @@ def compose(category: str, rows: list[Requirement], asks: list[Question]):
                 key,
             )
         if key not in sections[heading]:
-            sections[heading][key] = r.statement
+            sections[heading][key] = re.sub(r"[ \t]*[\r\n]+[ \t]*", " ", r.statement)
             if heading == "Confirmed scope" and r.checklist_eligible:
                 deliverables.append(r.id)
 

@@ -86,7 +86,19 @@ def review_candidates(
                 "end_offset": left + len(interior),
             }
         )
-        parent = next((r for r in rows if validate(source, candidate, r)), None)
+        # A complete platform unit may be nested inside a longer project clause.
+        parent = next(
+            (
+                r
+                for r in rows
+                if r.start_offset == left and r.end_offset == candidate.end_offset
+            ),
+            None,
+        )
+        if parent is None:
+            parent = next((r for r in rows if validate(source, candidate, r)), None)
+        elif not validate(source, candidate, parent):
+            raise ReviewRejected("clause_mismatch")
         if parent is None:
             raise ReviewRejected("clause_mismatch")
         uncertain = quote in flagged

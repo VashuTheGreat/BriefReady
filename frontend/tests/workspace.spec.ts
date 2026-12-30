@@ -615,3 +615,41 @@ test("Mobile evidence returns to the finding and surfaces the reviewed answer", 
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
 });
+
+test("Wrapped feature evidence stays exact in review and readable in exports", async ({
+  page,
+}) => {
+  await page.goto("/workspace");
+  await page
+    .getByLabel("Client message")
+    .fill(
+      "Build an Android app with live\norder tracking, restaurant listings and online payments.\nBudget ₹80,000.\nWe initially requested delivery within 15 days,\nbut the final deadline must be confirmed.",
+    );
+  await page.getByRole("checkbox").click();
+  await submit(page);
+  await page
+    .getByRole("button", { name: /^live order tracking/ })
+    .first()
+    .click();
+  await expect(page.locator(".original mark")).toHaveText(
+    "live order tracking",
+  );
+  expect(await page.locator(".original mark").textContent()).toBe(
+    "live\norder tracking",
+  );
+  await expect(page.getByRole("checkbox")).toHaveCount(4);
+  await page.getByRole("checkbox").first().click();
+  await page.getByRole("tab", { name: "Brief" }).click();
+  const brief = page.getByLabel("Project brief", { exact: true });
+  await expect(brief).toHaveValue(
+    /- live order tracking\n- restaurant listings\n- online payments/,
+  );
+  await expect(brief).not.toHaveValue(/\nSchedule\n/);
+  await page.getByText("Approve brief", { exact: true }).click();
+  await page.getByRole("button", { name: "Copy brief" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain(
+      "☐ live order tracking\n☐ restaurant listings\n☐ online payments",
+    );
+});

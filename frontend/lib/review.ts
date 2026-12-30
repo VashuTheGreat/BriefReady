@@ -20,6 +20,12 @@ export function decision(
   };
 }
 
+export function briefStatement(r: Requirement) {
+  return r.provenance === "source"
+    ? r.statement.replace(/[ \t]*[\r\n]+[ \t]*/g, " ")
+    : r.statement;
+}
+
 export function scopeKey(r: Requirement) {
   return r.statement
     .toLowerCase()
@@ -67,7 +73,7 @@ export function reviewedBrief(
       .get(heading)!
       .add(
         "- " +
-          r.statement +
+          briefStatement(r) +
           (r.provenance === "human" ? " (human decision)" : ""),
       );
   }

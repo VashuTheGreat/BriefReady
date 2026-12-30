@@ -154,8 +154,9 @@ boundaries are 5 and 9. Render text nodes and highlight only after matching.
 
 Without consent the mode is `rules`. Accepted structured review uses
 `ai_assisted`. Skipped or failed opt-in processing returns `rules_fallback`
-and a warning. Failed review can include a fixed diagnostic code in the
-existing warnings array. Examples include `candidate_schema`, `quote_missing`,
+and a warning. The authenticated backend can include a fixed diagnostic code in
+the warnings array. The Next.js proxy converts it to plain language before
+returning the response to the browser. Examples include `candidate_schema`, `quote_missing`,
 `quote_ambiguous`, `claim_rewritten`, `duplicate_status`, `invalid_offsets`,
 `clause_mismatch`, `partial_clause`, `scope_mismatch`, `provider_limit` and
 `timeout`. Never include exception details or submitted text in diagnostics.

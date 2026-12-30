@@ -34,6 +34,114 @@ def checklist(result):
 
 
 class RulesTests(unittest.TestCase):
+    def test_wrapped_mobile_scope_and_unconfirmed_deadline(self):
+        message = """We need an Android food delivery application with live
+order tracking, restaurant listings and online payments.
+
+The budget is ₹80,000.
+
+User authentication is not required.
+
+Push notifications are optional.
+
+We initially requested delivery within 15 days,
+but the final deadline must be confirmed.
+
+The interface should be modern and user-friendly."""
+        expected = [
+            "We need an Android food delivery application",
+            "live order tracking",
+            "restaurant listings",
+            "online payments",
+        ]
+        for sep in (" ", "\n", "\r\n"):
+            source = message.replace("\n", sep)
+            result = run(source)
+            self.assertEqual([" ".join(t.split()) for t in checklist(result)], expected)
+            for task in expected:
+                self.assertIn("- " + task, result.draft_brief)
+            self.assertIsNone(result.project_summary.timeline)
+            self.assertEqual(result.project_summary.budget, "The budget is ₹80,000")
+            for row in result.requirements:
+                if row.provenance == "source":
+                    self.assertEqual(
+                        source[row.start_offset : row.end_offset], row.source_quote
+                    )
+                    self.assertEqual(row.statement, row.source_quote)
+            rows = {r.statement: r for r in result.requirements}
+            self.assertEqual(
+                rows["User authentication is not required"].scope_qualifier, "excluded"
+            )
+            self.assertEqual(
+                rows["Push notifications are optional"].scope_qualifier, "optional"
+            )
+            date = next(r for r in rows.values() if "15 days" in r.statement)
+            self.assertEqual(
+                (date.category, date.status, date.scope_qualifier),
+                ("timeline", "unclear", "unknown"),
+            )
+            question = result.clarification_questions[0]
+            self.assertIn(date.id, question.requirement_ids)
+            self.assertEqual(question.priority, "high")
+            self.assertIn("delivery date", question.question)
+
+    def test_wrapped_lists_preserve_context(self):
+        for source, expected in [
+            (
+                "Create a dashboard with real-time\nsales tracking,\nmonthly reports and CSV exports.",
+                [
+                    "Create a dashboard",
+                    "real-time sales tracking",
+                    "monthly reports",
+                    "CSV exports",
+                ],
+            ),
+            (
+                "Build a website with\nproduct listings, search, and\nonline payments.",
+                ["Build a website", "product listings", "search", "online payments"],
+            ),
+            ("No live\norder tracking or online payments.", []),
+            ("Optional: live\norder tracking and push notifications.", []),
+            ("Add live\norder tracking only if funded.", []),
+        ]:
+            with self.subTest(source=source):
+                result = run("🚀 Café 東京. " + source)
+                self.assertEqual(
+                    [" ".join(t.split()) for t in checklist(result)], expected
+                )
+                for row in result.requirements:
+                    if row.provenance == "source":
+                        self.assertTrue(validate(result.original_text, row))
+
+    def test_tentative_dates_stay_out_of_schedule(self):
+        for source in (
+            "Delivery was originally requested within 3 weeks. Final deadline is TBC.",
+            "Proposed deadline: Friday. The date needs client confirmation.",
+            "Deliver within 10 days, but the final date must be confirmed.",
+            "Tentative delivery in 20 days.",
+            "The deadline was Friday, but the date has not been confirmed.",
+            "The initial deadline was Monday. A new date isn't confirmed yet.",
+        ):
+            with self.subTest(source=source):
+                result = run(source)
+                self.assertIsNone(result.project_summary.timeline)
+                dates = {
+                    r.id
+                    for r in result.requirements
+                    if r.category == "timeline" and r.provenance == "source"
+                }
+                self.assertTrue(dates)
+                self.assertTrue(
+                    any(
+                        dates.issubset(q.requirement_ids) and "date" in q.question
+                        for q in result.clarification_questions
+                    )
+                )
+        self.assertEqual(
+            run("Deliver within 15 days.").project_summary.timeline,
+            "Deliver within 15 days",
+        )
+
     def test_categories(self):
         decisions = [
             "Site structure",
@@ -566,6 +674,38 @@ class EndpointTests(unittest.IsolatedAsyncioTestCase):
         result = await self.graph({"confirmed": [entry, entry]}, "openai/gpt-oss-120b")
         self.assertEqual(result.processing_mode, "ai_assisted")
         self.assertEqual(checklist(result), ["Build a website", "Add a gallery"])
+
+    async def test_nested_verified_unit_and_actual_fragments(self):
+        from src.agents.models.structure.analyser import Requirements
+
+        source = (
+            "Build an Android app with live\norder tracking and restaurant listings."
+        )
+        for quote, expected in [
+            ("Android", "ai_assisted"),
+            ("live\norder tracking", "ai_assisted"),
+            ("order tracking", "rules_fallback"),
+            ("Android app", "rules_fallback"),
+        ]:
+            raw = Requirements(
+                confirmed=[
+                    {
+                        "id": "x",
+                        "title": "Feature",
+                        "requirement": quote,
+                        "evidence": quote,
+                    }
+                ]
+            )
+            with patch.object(engine, "model_candidates", return_value=raw):
+                result = await self.post(source, ai_consent=True)
+            self.assertEqual(result.processing_mode, expected)
+            self.assertEqual(
+                checklist(result),
+                ["Build an Android app", "live\norder tracking", "restaurant listings"],
+            )
+            if expected == "rules_fallback":
+                self.assertIn("partial_clause", result.warnings[-1])
 
     async def test_review_codes(self):
         def confirmed(quote, claim=None):

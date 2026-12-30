@@ -22,7 +22,7 @@ import {
 } from "@/lib/contract";
 import { Steps } from "./steps";
 import { Clarification } from "./clarification";
-import { reviewedBrief, scopeKey } from "@/lib/review";
+import { briefStatement, reviewedBrief, scopeKey } from "@/lib/review";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
@@ -108,7 +108,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
       : reviewedBrief(title, rows, questionText);
   const brief = draft ?? generated;
   const taskText = checklist
-    .map((r) => (completed.includes(r.id) ? "☑ " : "☐ ") + r.statement)
+    .map((r) => (completed.includes(r.id) ? "☑ " : "☐ ") + briefStatement(r))
     .join("\n");
   const shareText = brief + (taskText ? "\n\nDeliverables\n" + taskText : "");
   const normalize = (text: string) =>
@@ -286,7 +286,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                         );
                       }}
                     />
-                    <span>{r.statement}</span>
+                    <span>{briefStatement(r)}</span>
                   </label>
                 ))}
               </div>

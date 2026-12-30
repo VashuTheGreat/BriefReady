@@ -120,6 +120,15 @@ DESIGN = re.compile(
 )
 # Split independent statements, keeping decimal points, dates and compound qualifiers.
 SENTENCE = re.compile(r"(?<=[.!?])(?=\s|$)|[;\r\n]+")
+OPEN_DATE = re.compile(
+    r"\b(?:initially|originally|previously|tentative(?:ly)?|provisional(?:ly)?|"
+    r"proposed|estimated|suggested|(?:original|initial) (?:date|deadline|timeline|target|plan)|targeting|pencil+ed in|"
+    r"tbd|tbc|unconfirmed|undecided|(?:not|(?:is|has)n['’]t) (?:yet )?(?:been )?(?:confirmed|agreed|final|fixed|set)|"
+    r"(?:must|should|needs? to|has to|yet to|still to|to) be (?:confirmed|agreed|decided|finali[sz]ed)|"
+    r"(?:needs?|requires?|pending|awaiting|subject to) (?:(?:client|final) )?confirmation|"
+    r"(?:please |still need to )?confirm (?:the |a )?(?:final )?(?:date|deadline|timeline))\b",
+    re.IGNORECASE,
+)
 JOIN = re.compile(
     r"(?<!\s)\s+(?:but|however|and|also|with)\s+|,\s+(?!\d{4}\b)(?:(?:and|but|however)\s+)?|"
     r"(?<!\s)\s+(?=without\b|excluding\b|by (?:\d|[a-z]+day|[a-z]+ \d)|"
@@ -251,6 +260,13 @@ def clauses(text: str) -> Iterator[tuple[int, int, bool]]:
             continue
         independent = INDEPENDENT.match(after)
         if (
+            DATE.search(before)
+            and re.search(r"\b(?:but|however)\b", match.group(), re.IGNORECASE)
+            and DATE.search(after)
+            and OPEN_DATE.search(after)
+        ):
+            continue
+        if (
             shared_modifier
             and not re.search(r"but|however", match.group().strip(), re.IGNORECASE)
             and (not independent or qualifier(before) != "required")
@@ -319,6 +335,32 @@ def clauses(text: str) -> Iterator[tuple[int, int, bool]]:
     yield split, len(text), implied
 
 
+def continues_line(before: str, after: str) -> bool:
+    """Keep wrapped lists and noun phrases together, respecting paragraph and bullet boundaries."""
+    left, right = before.strip(), after.lstrip(" \t")
+    if not left or left.endswith((".", "!", "?")) or not re.match(r"\w", right):
+        return False
+    if left.endswith(",") or re.search(
+        r"\b(?:with|and|but|within|without|including|by)$", left, re.IGNORECASE
+    ):
+        return True
+    if re.match(
+        r"(?:and|but|however|with|within|without|excluding)\b", right, re.IGNORECASE
+    ):
+        return True
+    if DATE.search(left) and re.match(
+        r"(?:must|should|needs? to|to|be)\b", right, re.IGNORECASE
+    ):
+        return True
+    # A wrapped object must still belong to its original request or modifier.
+    return bool(
+        (DIRECT.search(left) or qualifier(left) != "required")
+        and not INDEPENDENT.match(right)
+        and not FEATURE.search(left.split()[-1])
+        and re.match(r"(?:[\w-]+ ){0,3}" + FEATURE.pattern, right, re.IGNORECASE)
+    )
+
+
 def extract(source: str) -> Iterator[Requirement]:
     last = 0
     for boundary in [*SENTENCE.finditer(source), None]:
@@ -334,6 +376,16 @@ def extract(source: str) -> Iterator[Requirement]:
             )
             if heading.endswith(":") and qualifier(heading) != "required":
                 continue
+        if (
+            boundary
+            and boundary.group() in {"\n", "\r", "\r\n"}
+            and boundary.start() - last <= 1000
+            and continues_line(
+                source[last : boundary.start()],
+                source[boundary.end() : boundary.end() + 120].split("\n")[0],
+            )
+        ):
+            continue
         end = boundary.start() if boundary else len(source)
         raw = source[last:end]
         base = last
@@ -358,6 +410,9 @@ def extract(source: str) -> Iterator[Requirement]:
                 "Can you split the long passage into individual deliverables?",
             )
             continue
+        # Match through soft wraps without moving any Unicode source offsets.
+        if not re.search(r"(?m)^[ \t]*[-•*]\s", text):
+            text = re.sub(r"[\r\n]", " ", text)
         # A final condition or modal can govern a whole coordinated list.
         parts = (
             [(0, len(text), False)]
@@ -393,6 +448,8 @@ def extract(source: str) -> Iterator[Requirement]:
                 and not FEATURE.search(chunk)
             ):
                 category = "other"
+            if category == "timeline" and OPEN_DATE.search(chunk):
+                scope = "unknown"
             vague = list(VAGUE.finditer(chunk))
             if (
                 scope == "required"
