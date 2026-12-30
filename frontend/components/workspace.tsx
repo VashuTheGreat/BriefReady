@@ -222,7 +222,8 @@ export function Workspace() {
                 Allow AI assistance for this request
                 <span className="block text-muted-foreground mt-1 text-[13px]">
                   BriefReady processes text on the server without saving it.
-                  Opting in also sends this message to Groq when available.
+                  Opting in allows this message to be sent to Groq. Groq’s
+                  retention policies apply.
                 </span>
               </span>
             </label>

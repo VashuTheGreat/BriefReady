@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Phase 3 review · branch `feat/siddharth-round2` · checkpoint `19e369b`.
+30 December 2026 · Phase 4A review · branch `feat/siddharth-round2` · checkpoint `f9ffe19`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -19,8 +19,45 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 3.2 | Verified locally | Conflicts, review, checklist, editing, separate clipboard actions and recovery. |
 | 3.3 | Verified locally | Separate answer analysis, explicit scope approval, human provenance and retained original evidence. |
 | 3.4 | Verified locally | Chrome print styles and PDF generation with current edited text and checklist. |
-| 4.1, 4.2, 4.3, 4.4 | Planned | Public safety, scenario tests, labelled evaluation and research outstanding. |
+| 4.1 | Locally verified | Legacy isolation, stateless startup, request limits, consent, proxy, CSP, headers and logging. Hosting controls outstanding. |
+| 4.2, 4.3, 4.4 | Pending | Phase 4B scenario evaluation, labelled measurements and professional research have not started. |
 | 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
+
+## Phase 4A · Security and privacy · 30 December 2026
+
+Started from clean `f9ffe19`. A fetch confirmed zero commits ahead or behind.
+Phase 3 approved. Only application-level security changes were verified.
+See [API controls](API_CONTRACT.md#production-controls) for settings and limits.
+
+- High risk. Five legacy session and analysis operations had no ownership
+  boundary. All returned 404 over loopback HTTP and were absent from public
+  OpenAPI. Database initialization and application telemetry setup are off
+  on the public path. Development-only legacy code remains isolated.
+- High risk. Unbounded input, unrestricted opt-in concurrency and missing request
+  quotas could consume memory or paid capacity. Verified body limits, bounded
+  peer tracking, clock-based recovery, spoofed forwarding header handling,
+  simultaneous mocked calls, slot release and safe retry responses.
+- High risk. Previous instrumentation and exception paths could include client
+  or provider text. Checked sanitized failures, no persistence in the public
+  startup path, no provider without consent and duplicate consent rejection.
+  Provider tests used mocks only. No live Groq calls during Phase 4A.
+- Medium risk. Wildcard CORS, missing browser policies and unrestricted proxy
+  response forwarding were corrected. Verified page-specific script nonces,
+  security and no-store headers, inert markup, empty client storage after
+  review, trusted destination selection and sanitized timeout/error behavior.
+- Backend unittest discovery passed 45/45. Frontend unit tests passed 12/12.
+  Chrome on production Next.js and isolated loopback FastAPI passed 17/17 in
+  20.1 seconds, including answer review and PDF export. TypeScript, ESLint,
+  repository Ruff, production build and Git whitespace checks passed. Existing
+  test literals and imports were normalized for Ruff. The build required
+  subprocess output and loopback access outside the restricted sandbox.
+- `uv audit --frozen` checked 86 packages and reported zero vulnerabilities
+  and zero adverse statuses. `npm audit` reported 560 dependencies with zero
+  findings across all severity levels. Both audits completed with network
+  access after initial sandbox failures. No dependency or lockfile changes.
+  Path and credential-pattern checks found no matches. All 26 ignore and
+  tracking probes passed. These checks are limited to known patterns and
+  current advisory coverage.
 
 ## Phase 3 · End-to-end integration · 30 December 2026
 
@@ -169,10 +206,13 @@ were added in this review.
 
 ## Release blockers
 
-The DB-dependent v1 analysis and session routes must be kept private. Access controls are still pending. Its successful AI and persistence
-path was not exercised. Session ownership, content telemetry, rate limiting and
-production configuration still need review. Canonical shape checks cannot prove
-semantic accuracy. No model quality, research or public readiness claims are made.
+Keep private development routes isolated. Session ownership, legacy persistence
+and content instrumentation remain unsafe for public access. Before release
+verify TLS, origin restrictions, IP and cost limits across instances, request
+buffering limits, cache bypass and platform logging controls in the selected
+hosting environment. Current counters apply within one backend worker.
+External provider handling is governed by provider terms. Prompt screening
+is heuristic. Model accuracy and research outcomes remain unmeasured.
 
 ## Historical record · 29 December 2026
 

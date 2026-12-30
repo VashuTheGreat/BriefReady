@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { analyze } from "@/lib/api";
+import { analyze, AnalysisError } from "@/lib/api";
 import type { AnalysisRequest, Analysis } from "@/lib/contract";
 
 export const modes = {
@@ -39,7 +39,7 @@ export function useAnalysis() {
     } catch (e) {
       if (active.current === controller)
         setError(
-          e instanceof Error && e.message.startsWith("Check your message")
+          e instanceof AnalysisError
             ? e.message
             : "Analysis unavailable or invalid. Check your connection and retry.",
         );

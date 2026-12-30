@@ -3,6 +3,7 @@ import "@fontsource-variable/geist/index.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
 import { Header } from "@/components/header";
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
     default: "BriefReady — Clarity before commitment.",

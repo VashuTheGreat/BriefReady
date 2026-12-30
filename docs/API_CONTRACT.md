@@ -1,8 +1,8 @@
-# Analysis API · Phase 2
+# Analysis API · Phase 4A
 
 ## Version boundary and migration
 
-The existing **POST /api/v1/analyze** still returns `AnalysisResponse` from
+The disabled legacy **POST /api/v1/analyze** implementation returns `AnalysisResponse` from
 `api/schemas/analysis.py`. It requires a DB session, sends content to Groq and
 persists successful results. Keep this route and the session APIs private.
 Its payload still supports optional `session_id` (1–64 characters). Its response
@@ -19,7 +19,7 @@ Use `client_message`. The older `request_text` example is obsolete.
 **POST /api/v2/analyze** is mounted and included in OpenAPI. It requires no
 account, database or provider key. Validation errors return 422 without input
 values. Unexpected failures return a generic 500. The examples below are
-synthetic fixtures. The frontend stays in preview mode until Phase 3. No v1
+synthetic fixtures. The workspace submits to the same-origin v2 proxy. No v1
 response should be cast to v2. Retire private v1 only after its clients migrate.
 
 ## Canonical request
@@ -150,7 +150,7 @@ boundaries are 5 and 9. Render text nodes and highlight only after matching.
 8. Add category-specific gaps and rank up to five distinct questions.
 9. Compose confirmed scope, exclusions and open decisions separately. Use “To be confirmed” for unresolved scope.
 10. Return unique checklist IDs for confirmed mandatory deliverables.
-11. Connect workspace review and clipboard actions to live results in Phase 3.
+11. Review results in the workspace and explicitly approve changes before copying or printing.
 
 Without consent the mode is `rules`. Accepted structured review uses
 `ai_assisted`. Skipped or failed opt-in processing returns `rules_fallback`
@@ -160,25 +160,89 @@ unresolved. Beyond 128 source items the service warns, leaves the reviewed
 subset unresolved and skips AI. These English heuristics cannot establish
 general semantic entailment or guarantee complete extraction.
 
-The v2 route suppresses instrumentation and avoids persistence. Legacy session
-access, persistence and content telemetry remain public deployment blockers.
+The v2 route suppresses instrumentation and avoids persistence. The application
+does not configure Logfire export or LangSmith at startup. The shared model
+branch disables tracing and has no checkpointer. Provider processing and
+retention are subject to Groq’s policies. Only opt in with suitable data.
 
 ## Backend route inventory
 
-Implemented means present in the backend. See [progress](PROGRESS.md) for test
-coverage. Deferred v1 ideas are historical alternatives. Keep evaluation execution
-private if introduced. The public workflow must avoid legacy persistence.
+The public default and production configuration serve these operations.
+Interactive docs, Redoc and the OAuth redirect are disabled. The OpenAPI
+document lists the three business and support operations.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Liveness metadata |
+| GET | `/api/v1/categories/` | Eight category IDs |
+| GET | `/openapi.json` | Public schema |
+| POST | `/api/v2/analyze` | Stateless canonical analysis |
+
+The frontend serves `/`, `/workspace`, `/evaluation`, framework assets and
+only one application API operation, `POST /api/v2/analyze`. Requests and
+individual answers travel separately through that handler. It forwards the
+validated JSON body without browser credentials or forwarding headers. The
+destination comes only from server configuration. Redirects are refused.
+The handler checks the response schema, original text and consent mode,
+limits response reads to 2 MiB and returns no upstream error bodies.
+Both hops send `Cache-Control: no-store`. The browser keeps review state in
+memory. User-directed clipboard and printing actions can produce local copies.
+
+## Production controls
+
+- Set `APP_ENV=production`, `ENABLE_LEGACY_ROUTES=false`, `DEBUG=false` and
+  `CORS_ORIGINS=[]`. Omit DB and telemetry credentials. Set server-side
+  `GROQ_API_KEY` only for optional review. Never put secrets in public variables.
+  Debug responses are disabled. Optional CORS allows exact HTTP(S) origins,
+  GET/POST and Content-Type without credentials. Wildcards are ignored.
+- Set the Next.js server variable `BRIEFREADY_API_ORIGIN` to a trusted HTTPS
+  origin with no credentials, query, fragment or subpath. Restrict egress
+  to the intended upstream. Keep `BRIEFREADY_LOCAL_TEST` unset. The Playwright
+  runner explicitly allows HTTP on 127.0.0.1 for its isolated production build.
+- Accept UTF-8 JSON without content encoding. Cap both hops at 262,144 bytes,
+  and retain the 20,000-code-point message limit. Invalid bodies, excessive
+  size and wrong media type receive 400/422, 413 and 415 respectively.
+  Duplicate JSON keys are rejected. Backend body reads time out at 10 seconds.
+  Next.js bounds the upstream call at 16 seconds. Browser timeout is 20 seconds.
+- Each FastAPI worker tracks up to `RATE_LIMIT_CLIENTS=4096` transport peers.
+  `REQUESTS_PER_MINUTE=60` applies per peer in a fixed window from its first
+  analysis request, including invalid submissions. Expired entries are removed
+  on the next request. At capacity, new peers wait until the earliest expiry.
+  Opt-in requests reserve one of `AI_MAX_CONCURRENT=4` slots and at most
+  `AI_PER_CLIENT=2` per peer. HTTP 429 includes a Retry-After delay in seconds.
+  Slots are released on completion, cancellation or failure.
+- Keep Uvicorn behind private ingress, reachable only from the frontend
+  and trusted monitoring. Use `--no-proxy-headers --no-access-log` as in
+  the Makefile. The backend sees the immediate peer, so visitors behind one
+  Next.js server share its quota. Counters reset on restart and are independent
+  across workers and serverless instances. Before public use, configure the
+  trusted edge to strip client forwarding headers, enforce a 256 KiB body cap
+  before buffering, bound uploads to 10 seconds, limit POST analysis to
+  60/minute per edge-verified client IP and apply a shared cost/concurrency
+  budget across replicas. Use one backend worker for the stated global cap
+  until a shared gate exists. Reject direct origin access. Do not cache API
+  responses or capture bodies, sensitive headers or query strings in logs,
+  error reporting, session replay or platform tracing.
+- Terminate TLS at trusted ingress. Enable HSTS only after HTTPS validation.
+  Pages use fresh script nonces and dynamic rendering. Inline CSS remains
+  allowed for UI styles. Confirm the deployed CSP, frame denial, no-sniff,
+  no-referrer and permissions headers and disable platform debug pages.
+
+## Isolated and deferred routes
+
+Only the exact combination `APP_ENV=development` and
+`ENABLE_LEGACY_ROUTES=true` mounts legacy operations and initializes the DB.
+This private mode is for isolated synthetic development only. It has no
+session ownership enforcement. Its persistence and content-bearing legacy
+instrumentation block public exposure. Never enable it on a public host.
 
 | Method | Route | Status | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/health` | Implemented | Health check for backend & deployment monitoring (excluded from Logfire FastAPI trace noise) |
-| `POST` | `/api/v2/analyze` | Implemented | Stateless canonical analysis with optional consented review |
-| `GET` | `/api/v1/categories/` | Implemented | Returns the 8 supported `ProjectCategory` values (`CategoryResponse`) |
-| `GET` | `/api/v1/sessions/` | Implemented | Lists all saved analysis sessions ordered by `updated_at DESC` |
-| `GET` | `/api/v1/sessions/{session_id}` | Implemented | Retrieves a specific session by UUID `id` (`404` if not found) |
-| `POST` | `/api/v1/sessions/` | Implemented | Creates an empty session from `session_name` with a generated UUID `id` |
-| `PATCH` | `/api/v1/sessions/{session_id}` | Implemented | Partially updates session fields (`session_name`, `user_message`, `project_summary`, `requirements`, `clarification_questions`) |
-| `POST` | `/api/v1/analyze` | Legacy graph with DB persistence | Analyze client request via parallel LangGraph, save/update the `analysis` table row, and return `analysis_id`, `session_id`, `elapsed_ms`, `project_summary`, `requirements`, `clarification_questions` |
+| GET | `/api/v1/sessions/` | Disabled | List sessions |
+| POST | `/api/v1/sessions/` | Disabled | Create session |
+| GET | `/api/v1/sessions/{session_id}` | Disabled | Retrieve session |
+| PATCH | `/api/v1/sessions/{session_id}` | Disabled | Update session |
+| POST | `/api/v1/analyze` | Disabled | Legacy graph and persistence |
 | `GET` | `/api/v1/analysis/{id}` | Deferred | Superseded/covered by `GET /api/v1/sessions/{session_id}` for stored rows |
 | `PATCH` | `/api/v1/requirements/{id}` | Deferred | Update requirement text, status, or user review decision |
 | `POST` | `/api/v1/questions/generate` | Deferred | Generate prioritized clarification questions from analysis & unresolved items |

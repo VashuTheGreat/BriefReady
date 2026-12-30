@@ -5,6 +5,8 @@ import {
   type Analysis,
 } from "./contract";
 
+export class AnalysisError extends Error {}
+
 export async function analyze(
   request: AnalysisRequest,
   signal?: AbortSignal,
@@ -21,8 +23,20 @@ export async function analyze(
     credentials: "omit",
     redirect: "error",
   });
+  if (response.status === 429) {
+    const delay = response.headers.get("Retry-After") ?? "";
+    throw new AnalysisError(
+      /^\d{1,3}$/.test(delay)
+        ? `Too many requests. Retry in ${delay} seconds.`
+        : "Too many requests. Please wait and retry.",
+    );
+  }
+  if (response.status === 413)
+    throw new AnalysisError("Message too large. Shorten it and retry.");
+  if (response.status === 504)
+    throw new AnalysisError("Analysis timed out. Please retry.");
   if (response.status === 422)
-    throw new Error("Check your message and category before retrying.");
+    throw new AnalysisError("Check your message and category before retrying.");
   if (!response.ok)
     throw new Error("Analysis is unavailable. Please try again.");
   const parsed = responseSchema.safeParse(await response.json());

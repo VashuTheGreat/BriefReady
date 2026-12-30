@@ -59,7 +59,8 @@ export function Clarification({
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
         />
-        Allow Groq AI review for this answer only
+        Allow Groq AI review for this answer only. Groq’s retention policies
+        apply.
       </label>
       {error && <p role="alert">{error}</p>}
       {busy ? (

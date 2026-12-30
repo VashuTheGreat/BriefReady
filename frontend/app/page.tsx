@@ -138,8 +138,8 @@ export default function Home() {
           <p>
             BriefReady analyzes messages on our server without saving them. Only
             opt in if you agree to send the submitted text to Groq for AI
-            review. Leave out secrets and confidential details. Verify the scope
-            before sharing.
+            review. Groq’s own data retention policies apply. Leave out
+            confidential details. Verify the scope before sharing.
           </p>
         </div>
         <Link href="/evaluation">

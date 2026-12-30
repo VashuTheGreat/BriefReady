@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 2 and repository hygiene are approved. Phase 3 is implemented for review. Phase 4 awaits authorization.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 3 are approved. Phase 4A is implemented for local review. Phase 4B and deployment await approval.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -96,6 +96,12 @@ output. See [verification details](PROGRESS.md) for coverage and limitations.
 | 3.4 | P1 | Siddharth | 3.2 | Print-friendly edited brief and checklist support browser Save as PDF after paste-to-copy works. No release dependency. |
 
 ## Phase 4 · Security, testing and evaluation
+
+Phase 4A covers task 4.1 and its security regressions. Default startup isolates
+legacy routes and database initialization. See the [public inventory](API_CONTRACT.md#backend-route-inventory)
+and [production controls](API_CONTRACT.md#production-controls). Public release
+requires verified ingress isolation, shared abuse controls and logging policies.
+Scenario evaluation, labelled measurements and interviews remain pending.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|

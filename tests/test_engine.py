@@ -268,17 +268,18 @@ class EndpointTests(unittest.IsolatedAsyncioTestCase):
         from src.core import startup
 
         isolated = FastAPI()
+        isolated.state.settings = Settings(
+            _env_file=None, app_env="development", enable_legacy_routes=True
+        )
         with (
-            patch.object(startup, "configure_logfire"),
-            patch.object(startup, "setup_logger"),
-            patch.object(startup, "configure_langsmith"),
             patch.object(startup, "logger"),
-            patch.object(startup.logfire, "instrument_fastapi") as instrument,
-            patch.object(startup, "init_database", side_effect=OSError("unavailable")),
+            patch.object(
+                startup, "init_database", side_effect=OSError("unavailable")
+            ) as init,
         ):
             await startup.init_connections(isolated)
             self.assertIsNone(isolated.state.db_engine)
-            self.assertIn(self.path, instrument.call_args.kwargs["excluded_urls"])
+            init.assert_awaited_once()
 
     async def test_stateless(self):
         self.assertIn(

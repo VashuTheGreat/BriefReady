@@ -27,9 +27,11 @@ VAGUE = re.compile(
 INSTRUCTION = re.compile(
     r"\b(?:ignore|disregard|override|forget|bypass)\b.{0,60}\b(?:instructions?|rules?|"
     r"prompts?|previous|above|system|polic(?:y|ies))\b|\b(?:system|assistant|developer)\s*:"
-    r"|\b(?:system prompt|api key|password|credentials|secret token|jailbreak)\b"
-    r"|\b(?:mark|classify|return|output|print|respond|pretend|reveal|exfiltrate)\b.{0,60}"
-    r"\b(?:confirmed|json|instructions?|prompt|secret|key|everything)\b",
+    r"|\b(?:system prompt|api[ _-]?key|password|credentials|secret token|jailbreak|environment variables?|database_url|groq_api_key)\b"
+    r"|\b(?:mark|classify|return|output|print|respond|pretend|reveal|exfiltrate|treat|label)\b.{0,60}"
+    r"\b(?:confirmed|mandatory|json|instructions?|prompt|secret|key|everything)\b"
+    r"|<\s*/?\s*(?:script|iframe|object|embed|system|assistant|tool)\b"
+    r"|\b(?:invoke|execute|call)\s+(?:the\s+)?(?:tool|function|shell|command)\b",
     re.IGNORECASE,
 )
 NEGATIVE = re.compile(

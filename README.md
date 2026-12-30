@@ -6,6 +6,23 @@ BriefReady aims to turn a client message into an editable project brief.
 Review the original words behind each requirement, resolve open questions
 and copy the agreed scope.
 
+## Running the stateless product
+
+With the frozen Python environment and frontend dependencies installed, start
+the API from the repository root. These local checks disable external AI,
+database access and tracing even if the checkout has local settings.
+
+```sh
+APP_ENV=test ENABLE_LEGACY_ROUTES=false DEBUG=false DATABASE_URL='' GROQ_API_KEY='' \
+  LANGSMITH_TRACING=false LANGSMITH_API_KEY='' LOGFIRE_TOKEN='' LOGFIRE_SEND_TO_LOGFIRE=false \
+  CORS_ORIGINS='[]' make start
+```
+
+Run `cd frontend && npm run dev` in another terminal and open
+[the workspace](http://127.0.0.1:3000/workspace). Only development defaults to
+a loopback API. Production requires a server-only `BRIEFREADY_API_ORIGIN`.
+See [production controls](docs/API_CONTRACT.md#production-controls) before hosting.
+
 ## Documentation
 
 | Start here | What to look for |
