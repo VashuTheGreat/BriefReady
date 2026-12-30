@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 and 0.1 are approved. Phase 1 is implemented and awaiting review. Phase 2 has not started.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 1 and repository hygiene are approved. Phase 2 is implemented for review. Phase 3 awaits authorization.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -64,6 +64,11 @@ Tasks 1.1 and 1.2 passed local verification against synthetic examples and manua
 | `/evaluation` | Methodology, actual test results, research findings, shortfalls and limitations. Label pending measurements explicitly. |
 
 ## Phase 2 · Evidence-grounded analysis engine
+
+Siddharth implemented this phase on the feature branch with no parallel backend work.
+The table preserves the original ownership plan. The stateless endpoint uses local
+rules and optional review through the shared LangGraph requirements branch.
+Local checks cover the provider boundary with mocks. Accuracy evaluation remains in Phase 4.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Phase 1 review · branch `feat/siddharth-round2` · checkpoint `426a123`.
+30 December 2026 · Phase 2 review · branch `feat/siddharth-round2` · checkpoint `365b06c`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -9,19 +9,42 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 0.1 | Verified | Clean feature branch before edits. HEAD matched audit commit and local main. Origin points to VashuTheGreat/BriefReady. No fetch or remote changes. |
 | 0.2 | Written and checked | AGENTS.md, MASTER_PLAN.md, PROGRESS.md and API_CONTRACT.md. Older documentation retained. |
 | 0.3 | Verified locally | Frozen setup, FastAPI import, Uvicorn startup and shutdown, HTTP checks and configuration tests below. |
-| 0.4 | Verified at contract level | Models, adapter, v1 consent guard, schema examples and compatibility tests. No v2 route. |
-| 0.5 | Documented | Eleven processing steps, privacy boundaries and migration in API_CONTRACT.md. Implementation pending future phases. |
+| 0.4 | Verified at contract level | Models, adapter, v1 consent guard, schema examples and compatibility tests. Route added in Phase 2. |
+| 0.5 | Documented | Eleven processing steps, privacy boundaries and migration in API_CONTRACT.md. Backend steps implemented in Phase 2. |
 | 0.6 | Passed | 13 unittest cases passed, zero failures, errors or skips. |
 | 1.1 | Verified locally | Production build and browser checks passed for all three routes. |
 | 1.2 | Verified locally | Keyboard review, examples, input validation, reset, consent and fixture schemas checked. |
-| 2.1, 2.2, 2.3 | Planned | No local extraction, semantic gate, fallback or v2 endpoint yet. |
+| 2.1, 2.2, 2.3 | Verified locally | Stateless v2, local rules, evidence checks, conflicts, questions, checklist, draft and mocked provider review. |
 | 3.1–3.4 | Planned | Integration, manual clarification, browser verification and P1 print-to-PDF pending. |
 | 4.1, 4.2, 4.3, 4.4 | Planned | Public safety, scenario tests, labelled evaluation and research outstanding. |
 | 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
 
+## Phase 2 · Evidence-grounded analysis · 30 December 2026
+
+Phase 1 and hygiene approved. Fetched origin before editing and verified the clean
+branch matched its upstream. Phase 2 is ready for review. Phase 3 has not started.
+
+- Backend `.venv/bin/python -B -m unittest discover -s tests` passed 35/35
+  (13 existing and 22 new). Ruff passed on changed Python files. Frontend
+  `npm test` passed 7/7. No frontend changes.
+- Local Uvicorn over loopback with no database, AI key or external tracing
+  returned 200 for health, OpenAPI and all eight categories. Six synthetic
+  v2 responses returned 200, preserved the original text and passed canonical
+  validation. Cases covered a website, Android delivery app, logo with budget
+  and date, excluded authentication with conditional analytics, conflicting
+  deadlines and a café menu with consent but no key. The last used
+  `rules_fallback`. Invalid string consent returned 422. Legacy analysis
+  without a database returned 503.
+- The shared graph ran with a mocked model. Timeout, malformed output, unsupported
+  claims and absent credentials were tested without live provider calls.
+  Live provider behavior, extraction accuracy and professional evaluation remain
+  unverified. See [API limits](API_CONTRACT.md#processing-sequence-and-verification-boundary).
+- Block public deployment until legacy session access, raw persistence and content
+  telemetry are isolated or secured. Public hardening remains in Phase 4.
+
 ## Phase 1 · Engineering and repository hygiene · 30 December 2026
 
-Technical approval received. Visual review remains pending. Phase 2 has not started.
+At this checkpoint technical approval had been received and visual review was pending.
 
 - Added permanent contributor standards and corrected ignore rules. Git checks
   confirmed 30 private or generated paths were excluded and 20 required paths

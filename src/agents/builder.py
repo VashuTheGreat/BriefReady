@@ -1,4 +1,5 @@
 import time
+from functools import lru_cache, partial
 from pathlib import Path
 
 import logfire
@@ -12,6 +13,7 @@ from src.agents.nodes import (
     reducer_node,
     requirement_node,
 )
+from src.agents.nodes.requirements_node import extract_requirements
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 GRAPH_IMAGE_PATH = ROOT_DIR / "graph.png"
@@ -104,3 +106,13 @@ def create_graph(output_path: Path | None = None) -> CompiledStateGraph:
             output=output,
         )
         return graph
+
+
+@lru_cache(maxsize=1)
+def create_candidate_graph() -> CompiledStateGraph:
+    """Run only the shared requirements branch for v2. No rendering or persistence."""
+    graph = StateGraph(AgentState)
+    graph.add_node("requirement_node", partial(extract_requirements, private=True))
+    graph.add_edge(START, "requirement_node")
+    graph.add_edge("requirement_node", END)
+    return graph.compile()

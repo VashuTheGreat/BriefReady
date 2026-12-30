@@ -1,4 +1,4 @@
-"""Stateless analysis contract. No production endpoint emits this model yet."""
+"""Stateless v2 analysis contract."""
 
 from typing import Annotated, Literal, Self
 

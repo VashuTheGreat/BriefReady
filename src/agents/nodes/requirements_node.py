@@ -7,11 +7,76 @@ from src.services.llm.groq import get_llm
 
 from ..models.state import AgentState
 from ..models.structure.analyser import (
+    ConfirmedRequirements,
+    MissingRequirements,
     Requirements,
+    UncertainRequirements,
     generate_short_id,
     schema_without_id,
 )
 from ..prompts import REQUIREMENTS_PROMPT
+
+
+async def extract_requirements(
+    state: AgentState, *, private: bool = False
+) -> dict[str, Requirements]:
+    """Shared structured inference without the legacy content logging wrapper."""
+    schema = schema_without_id(Requirements)
+    llm = (
+        get_llm(temperature=0, bounded=True) if private else get_llm()
+    ).with_structured_output(schema)
+    chain = REQUIREMENTS_PROMPT | llm
+    raw = await chain.ainvoke(
+        {
+            "client_message": state.user_input,
+            "project_category": state.project_category,
+            "chat_history": state.chat_history,
+        }
+    )
+    if private:
+        if not isinstance(raw, dict) or raw.keys() - {
+            "confirmed",
+            "uncertain",
+            "missing",
+        }:
+            raise ValueError("Invalid requirements output")
+        for key, model in (
+            ("confirmed", ConfirmedRequirements),
+            ("uncertain", UncertainRequirements),
+            ("missing", MissingRequirements),
+        ):
+            rows = raw.get(key, [])
+            if not isinstance(rows, list) or len(rows) > 64:
+                raise ValueError("Invalid candidate list")
+            if any(
+                not isinstance(item, dict) or item.keys() - model.model_fields.keys()
+                for item in rows
+            ):
+                raise ValueError("Unexpected candidate fields")
+    used_ids: set[str] = set()
+    payload = raw if isinstance(raw, dict) else {}
+    confirmed = [
+        {
+            **item,
+            "id": generate_short_id("R", used_ids),
+        }
+        for item in payload.get("confirmed", [])
+    ]
+    uncertain = [
+        {
+            **item,
+            "id": generate_short_id("U", used_ids),
+        }
+        for item in payload.get("uncertain", [])
+    ]
+    requirements = Requirements.model_validate(
+        {
+            "confirmed": confirmed,
+            "uncertain": uncertain,
+            "missing": payload.get("missing", []),
+        }
+    )
+    return {"requirements": requirements}
 
 
 @traceable(name="requirement_node", run_type="chain")
@@ -29,39 +94,7 @@ async def requirement_node(state: AgentState) -> dict[str, Requirements]:
         inputs=inputs,
     ) as span:
         try:
-            schema = schema_without_id(Requirements)
-            llm = get_llm().with_structured_output(schema)
-            chain = REQUIREMENTS_PROMPT | llm
-            raw = await chain.ainvoke(
-                {
-                    "client_message": state.user_input,
-                    "project_category": state.project_category,
-                    "chat_history": state.chat_history,
-                }
-            )
-            used_ids: set[str] = set()
-            payload = raw if isinstance(raw, dict) else {}
-            confirmed = [
-                {
-                    **item,
-                    "id": generate_short_id("R", used_ids),
-                }
-                for item in payload.get("confirmed", [])
-            ]
-            uncertain = [
-                {
-                    **item,
-                    "id": generate_short_id("U", used_ids),
-                }
-                for item in payload.get("uncertain", [])
-            ]
-            requirements = Requirements.model_validate(
-                {
-                    "confirmed": confirmed,
-                    "uncertain": uncertain,
-                    "missing": payload.get("missing", []),
-                }
-            )
+            requirements = (await extract_requirements(state))["requirements"]
             elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
             output = {
                 "confirmed_count": len(requirements.confirmed),

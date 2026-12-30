@@ -1,5 +1,7 @@
 import logfire
 from fastapi import FastAPI
+from psycopg import Error as PsycopgError
+from sqlalchemy.exc import SQLAlchemyError
 
 from src.config.settings import get_settings
 from src.core.langsmith import configure_langsmith
@@ -15,9 +17,16 @@ async def init_connections(app: FastAPI) -> None:
     setup_logger(settings)
     langsmith_enabled = configure_langsmith(settings)
     app.state.langsmith_enabled = langsmith_enabled
-    db_engine = await init_database(settings)
+    try:
+        db_engine = await init_database(settings)
+    except (SQLAlchemyError, PsycopgError, OSError, RuntimeError, ValueError):
+        # Legacy routes already return 503 when no session factory is available.
+        logger.warning(
+            "Legacy database unavailable. Stateless analysis remains enabled."
+        )
+        db_engine = None
     app.state.db_engine = db_engine
-    logfire.instrument_fastapi(app, excluded_urls="/health")
+    logfire.instrument_fastapi(app, excluded_urls="/health,/api/v2/analyze")
 
     logger.info(
         "Startup initialized | app=%s env=%s collection=%s groq_configured=%s logfire_configured=%s langsmith_configured=%s db_configured=%s",

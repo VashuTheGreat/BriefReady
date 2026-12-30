@@ -1,4 +1,4 @@
-# Analysis API · Phase 0
+# Analysis API · Phase 2
 
 ## Version boundary and migration
 
@@ -16,9 +16,10 @@ Clients must collect explicit per-request consent before sending true. Never set
 automatically to restore old behavior. Surrounding source whitespace now survives.
 Use `client_message`. The older `request_text` example is obsolete.
 
-**POST /api/v2/analyze** is reserved for Phase 2. It is not mounted or advertised
-in current OpenAPI. The examples below are synthetic contract fixtures. The
-frontend should use them during Phase 1 and switch to v2 in Phase 3. No v1
+**POST /api/v2/analyze** is mounted and included in OpenAPI. It requires no
+account, database or provider key. Validation errors return 422 without input
+values. Unexpected failures return a generic 500. The examples below are
+synthetic fixtures. The frontend stays in preview mode until Phase 3. No v1
 response should be cast to v2. Retire private v1 only after its clients migrate.
 
 ## Canonical request
@@ -104,7 +105,7 @@ This partial extraction fixture illustrates the contract, not model performance.
 - IDs are opaque and unique within a response. The Phase 0 adapter derives stable
   UUIDs from source start and quotation or gap field, independent of random model
   IDs. Identical anchors collapse to one candidate. Stability applies to unchanged
-  anchors, not edits to the text. Split multi-claim spans in Phase 2.
+  anchors, not edits to the text. Rules split independent clauses where modifiers can be preserved.
 
 ## Phase 3 manual clarification
 
@@ -141,26 +142,26 @@ boundaries are 5 and 9. Render text nodes and highlight only after matching.
 
 1. Validate input and strict consent.
 2. Preserve the exact original string throughout the request.
-3. Extract explicit facts, vague wording and relevant missing decisions using local rules across all eight categories. A category hint never implies a website requirement.
-4. Only with opt-in and available configuration run the existing Groq/LangGraph
-   branches. On timeout or malformed output return rules with a warning.
-5. Match source quotes and compute offsets. Phase 0's `api.analysis_mapping.map_candidates`
-   skips absent or repeated quotes with warnings and maps legacy uncertain and
-   confirmed items to unresolved candidates. It never auto-confirms a paraphrase.
-6. Check each claim against its surrounding clause and source meaning before promotion.
-7. Preserve exclusions, identify optional and conditional scope, and link conflicts.
-8. Rank and deduplicate clarification questions for unresolved decisions.
-9. Compose the draft only from validated confirmed facts and clearly approved
-   decisions. Label unresolved sections “To be confirmed”.
-10. Produce the eligible deliverable ID list.
-11. Support accessible review, highlighting, edits and separate clipboard actions.
+3. Extract literal clauses and vague phrases using local rules. Prefer a specific supported category hint, otherwise infer a category or use `other`.
+4. Check exact code-point spans, literal statements, ambiguity and scope qualifiers. Repeated source occurrences have distinct offsets.
+5. Link possible conflicts and mark both sides unclear. Keep separate milestones distinct where identifiable.
+6. With explicit consent and configuration, run only the shared LangGraph requirements branch. The provider timeout is six seconds with no retries. The graph has a ten-second timeout and a recursion limit of three.
+7. Map suggestions through `api.analysis_mapping.map_candidates` and verify against local evidence. Reject unanchored or ambiguous model spans and expanded claims. AI can flag uncertainty but cannot add mandatory work.
+8. Add category-specific gaps and rank up to five distinct questions.
+9. Compose confirmed scope, exclusions and open decisions separately. Use “To be confirmed” for unresolved scope.
+10. Return unique checklist IDs for confirmed mandatory deliverables.
+11. Connect workspace review and clipboard actions to live results in Phase 3.
 
-Steps 3–11 are future workflow requirements. The schema validates structure,
-references and exact spans, not semantic truth, completeness, summary or draft
-faithfulness. The adapter is isolated from v1. Phase 2 must verify these semantics
-and compare the response with its request before returning v2. Public analysis
-must not depend on an account, database, provider key or permanent storage.
-Exclude or protect session routes and remove content telemetry before public release.
+Without consent the mode is `rules`. Accepted structured review uses
+`ai_assisted`. Skipped or failed opt-in processing returns `rules_fallback`
+and a warning. Recognized instruction-like text is skipped and disables AI.
+Local rules leave passages over 1,000 code points without sentence breaks
+unresolved. Beyond 128 source items the service warns, leaves the reviewed
+subset unresolved and skips AI. These English heuristics cannot establish
+general semantic entailment or guarantee complete extraction.
+
+The v2 route suppresses instrumentation and avoids persistence. Legacy session
+access, persistence and content telemetry remain public deployment blockers.
 
 ## Backend route inventory
 
@@ -171,12 +172,13 @@ private if introduced. The public workflow must avoid legacy persistence.
 | Method | Route | Status | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/health` | Implemented | Health check for backend & deployment monitoring (excluded from Logfire FastAPI trace noise) |
+| `POST` | `/api/v2/analyze` | Implemented | Stateless canonical analysis with optional consented review |
 | `GET` | `/api/v1/categories/` | Implemented | Returns the 8 supported `ProjectCategory` values (`CategoryResponse`) |
 | `GET` | `/api/v1/sessions/` | Implemented | Lists all saved analysis sessions ordered by `updated_at DESC` |
 | `GET` | `/api/v1/sessions/{session_id}` | Implemented | Retrieves a specific session by UUID `id` (`404` if not found) |
 | `POST` | `/api/v1/sessions/` | Implemented | Creates an empty session from `session_name` with a generated UUID `id` |
 | `PATCH` | `/api/v1/sessions/{session_id}` | Implemented | Partially updates session fields (`session_name`, `user_message`, `project_summary`, `requirements`, `clarification_questions`) |
-| `POST` | `/api/v1/analyze` | Implemented (core LLM graph + DB persistence; Evidence Gate & fallback pending) | Analyze client request via parallel LangGraph, save/update the `analysis` table row, and return `analysis_id`, `session_id`, `elapsed_ms`, `project_summary`, `requirements`, `clarification_questions` |
+| `POST` | `/api/v1/analyze` | Legacy graph with DB persistence | Analyze client request via parallel LangGraph, save/update the `analysis` table row, and return `analysis_id`, `session_id`, `elapsed_ms`, `project_summary`, `requirements`, `clarification_questions` |
 | `GET` | `/api/v1/analysis/{id}` | Deferred | Superseded/covered by `GET /api/v1/sessions/{session_id}` for stored rows |
 | `PATCH` | `/api/v1/requirements/{id}` | Deferred | Update requirement text, status, or user review decision |
 | `POST` | `/api/v1/questions/generate` | Deferred | Generate prioritized clarification questions from analysis & unresolved items |
