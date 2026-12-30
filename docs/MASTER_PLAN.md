@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 1 and repository hygiene are approved. Phase 2 is implemented for review. Phase 3 awaits authorization.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 2 and repository hygiene are approved. Phase 3 is implemented for review. Phase 4 awaits authorization.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -77,6 +77,16 @@ Local checks cover the provider boundary with mocks. Accuracy evaluation remains
 | 2.3 | P0 | Both | 2.2 | Negations, conditions and conflicts safe, questions ranked, brief and checklist grounded, v2 route tested |
 
 ## Phase 3 · Frontend-backend integration
+
+The workspace submits original messages and individual client answers through
+the same-origin v2 route. Each submission needs its own consent for Groq.
+The reviewer chooses the agreed scope before an answer changes the brief.
+Source quotes and later human decisions remain separate in memory. Edited
+drafts can be compared with the updated text before rebuilding or printing.
+
+Local verification passed 36 backend tests, 8 frontend unit tests and 14 Chrome
+integration tests. One live synthetic check returned validated AI-assisted
+output. See [verification details](PROGRESS.md) for coverage and limitations.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|

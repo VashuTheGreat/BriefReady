@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Phase 2 review · branch `feat/siddharth-round2` · checkpoint `365b06c`.
+30 December 2026 · Phase 3 review · branch `feat/siddharth-round2` · checkpoint `19e369b`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -15,9 +15,52 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 1.1 | Verified locally | Production build and browser checks passed for all three routes. |
 | 1.2 | Verified locally | Keyboard review, examples, input validation, reset, consent and fixture schemas checked. |
 | 2.1, 2.2, 2.3 | Verified locally | Stateless v2, local rules, evidence checks, conflicts, questions, checklist, draft and mocked provider review. |
-| 3.1–3.4 | Planned | Integration, manual clarification, browser verification and P1 print-to-PDF pending. |
+| 3.1 | Verified locally | Same-origin v2 requests, all eight categories, modes, errors, retry and Unicode evidence. |
+| 3.2 | Verified locally | Conflicts, review, checklist, editing, separate clipboard actions and recovery. |
+| 3.3 | Verified locally | Separate answer analysis, explicit scope approval, human provenance and retained original evidence. |
+| 3.4 | Verified locally | Chrome print styles and PDF generation with current edited text and checklist. |
 | 4.1, 4.2, 4.3, 4.4 | Planned | Public safety, scenario tests, labelled evaluation and research outstanding. |
 | 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
+
+## Phase 3 · End-to-end integration · 30 December 2026
+
+Phase 2 approved at `19e369b`. Phase 3 is ready for review. Phase 4 has not started.
+
+- The Next.js POST handler forwards JSON only to FastAPI's stateless v2 endpoint.
+  The server-only `BRIEFREADY_API_ORIGIN` defaults to `http://127.0.0.1:8000`.
+  Example buttons populate the input. Prepared responses live in tests only.
+  Cancellation stops the browser waiting and ignores late results. A provider
+  request already sent may still complete.
+- Answers are analyzed as separate requests with fresh, unchecked consent.
+  Reviewers must choose a scope and approve the wording. Human decisions carry
+  null evidence fields. Original quotes remain selectable after resolution.
+  Manual draft text stays intact until the user confirms a rebuild.
+- Live Groq verification used three synthetic attempts through the v2 FastAPI
+  handler. The sandbox attempt stalled and was interrupted. A provider HTTP
+  400 returned a usable rules fallback. After selecting native JSON schema for
+  the configured GPT-OSS family, the final check returned HTTP 200 with
+  `ai_assisted` and one validated requirement. No further provider calls.
+  This checks connectivity and mapping only. Accuracy remains unmeasured.
+- Isolated backend unittest discovery passed 36/36. Ruff passed on changed
+  Python files. Frontend type checking, ESLint, 8/8 unit tests, production
+  build and Git whitespace checks passed. The build and loopback browser
+  tests ran outside the restricted sandbox after subprocess and socket errors.
+- The first Chrome run exposed two incorrect test assumptions about question
+  order and alert selection. After correction, 12/12 workflow tests passed
+  before print support was added. Final suite passed 14/14 in 15.6 seconds
+  against production Next.js and isolated Uvicorn with no DB or Groq key.
+  Coverage included widths 320, 390, 820 and 1440, Unicode, consent, failures,
+  cancellation, conflicts, exclusions, conditional scope, answer approval,
+  clipboard denial and manual edits. Chrome generated a PDF in memory. Print
+  media showed the edited text and task state without private answer notes.
+  The native OS save dialog was not automated. Screenshots are ignored under
+  `frontend/test-results/` and replaced on each browser run.
+- For local rules-only startup from the repository root, run
+  `DATABASE_URL='' GROQ_API_KEY='' LANGSMITH_TRACING=false LANGSMITH_API_KEY='' LOGFIRE_TOKEN='' LOGFIRE_SEND_TO_LOGFIRE=false DEBUG=false APP_ENV=test .venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000`.
+  In a second terminal run `cd frontend && npm run dev`. For the automated
+  browser suite run `npm run build && npm run test:e2e` in `frontend/`.
+- Public deployment remains blocked by legacy session access, persistence and
+  content telemetry risks. No public exposure or evaluation was performed.
 
 ## Phase 2 · Evidence-grounded analysis · 30 December 2026
 

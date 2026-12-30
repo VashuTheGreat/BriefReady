@@ -7,8 +7,8 @@ import {
   responseSchema,
   span,
 } from "../lib/contract";
-import { examples } from "../lib/examples";
-import { compose, decision } from "../lib/review";
+import { examples } from "./fixtures";
+import { reviewedBrief, decision } from "../lib/review";
 import { analyze } from "../lib/api";
 const [cafe, mobile, launch] = examples;
 test("Exact source and strict consent with all eight categories", () => {
@@ -54,7 +54,10 @@ test("Every example has matching source or null evidence", () => {
       if (r.status === "missing") assert.equal(r.source_quote, null);
       else assert.equal(span(data.original_text, r)?.[1], r.source_quote);
     }
-    assert.equal(compose(data.requirements), data.draft_brief);
+    assert.equal(
+      reviewedBrief(data.project_summary.title, data.requirements, ""),
+      data.draft_brief,
+    );
   }
 });
 test("Human edits do not retain source evidence or promote optional scope", () => {
@@ -96,4 +99,28 @@ test("v2 client preserves exact original, rejects mismatches and unsolicited AI"
   await assert.rejects(analyze(request));
   result = { ...cafe, processing_mode: "ai_assisted" };
   await assert.rejects(analyze(request));
+});
+test("Review separates human choices, constraints, questions and exclusions", () => {
+  const draft = reviewedBrief(
+    "Design",
+    [
+      decision("x", "No icons", "excluded"),
+      decision("y", "Animation", "optional"),
+      decision("z", "Extra pages", "conditional"),
+      decision("a", "Logo", "required"),
+      decision("b", "Friday", "required", {
+        ...cafe.requirements[0],
+        category: "timeline",
+      }),
+    ],
+    "Which format?",
+  );
+  assert.match(
+    draft,
+    /Confirmed scope\n- Logo \(human decision\)\n\nSchedule\n- Friday/,
+  );
+  assert.match(draft, /Excluded scope\n- No icons/);
+  assert.match(draft, /Optional scope\n- Animation/);
+  assert.match(draft, /Conditional scope\n- Extra pages/);
+  assert.match(draft, /Client questions\nWhich format/);
 });

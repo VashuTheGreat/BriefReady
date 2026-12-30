@@ -925,3 +925,80 @@ dialog::backdrop {
 input[type="checkbox"] {
   accent-color: var(--color-primary);
 }
+.workflow-steps,
+.workflow-steps li {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 1vw, 12px);
+}
+.workflow-steps {
+  margin-bottom: 20px;
+  color: #626581;
+  font-size: clamp(12px, 2vw, 14px);
+}
+.workflow-steps [aria-current] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.workflow-steps svg {
+  color: #9396ab;
+}
+.review-grid,
+.work-title,
+dialog {
+  overflow-wrap: anywhere;
+}
+.review-grid details summary {
+  cursor: pointer;
+  color: var(--color-primary);
+  font-size: 14px;
+}
+.review-grid details[open] summary {
+  margin-bottom: 12px;
+}
+.brief-print {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 18mm;
+  }
+  body:has(.brief-print) {
+    background: white;
+  }
+  body:has(.brief-print) .topbar,
+  .work:has(.brief-print) > :not(.brief-print) {
+    display: none !important;
+  }
+  .work:has(.brief-print) {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  .brief-print {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .brief-print h1 {
+    font-size: 18pt;
+    border-bottom: 1px solid #888;
+    padding-bottom: 8pt;
+    margin-bottom: 16pt;
+  }
+  .brief-print p,
+  .brief-print li {
+    white-space: pre-wrap;
+    font-size: 11pt;
+    color: black;
+    line-height: 1.5;
+  }
+  .brief-print h2 {
+    font-size: 14pt;
+    break-after: avoid;
+    margin: 20pt 0 6pt;
+  }
+  .brief-print li {
+    break-inside: avoid;
+  }
+}

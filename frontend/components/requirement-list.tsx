@@ -67,8 +67,11 @@ export function RequirementList({
                     <strong>{r.statement}</strong>
                     {r.source_quote ? (
                       <small>
-                        <Quote size={13} />
-                        {r.source_quote}
+                        <Quote size={13} /> {r.scope_qualifier} ·{" "}
+                        {r.category.replace("_", " ")}{" "}
+                        {r.source_quote !== r.statement
+                          ? " · " + r.source_quote
+                          : ""}
                       </small>
                     ) : (
                       <small>

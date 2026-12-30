@@ -24,30 +24,21 @@ import {
   type Category,
   type Analysis,
 } from "@/lib/contract";
+import { Steps } from "./steps";
+import { useAnalysis, modes } from "./use-analysis";
 import { Review } from "./review";
 
-type Session = { source: string; category: Category; example?: Analysis };
-const sampleSession = (example: Analysis): Session => ({
-  source: example.original_text,
-  category: example.project_summary.category,
-  example,
-});
 const icons = [Globe, Smartphone, Megaphone];
 export function Workspace() {
   const query = useSearchParams();
-  const initial = examples.find(
-    (e) => e.analysis_id === "synthetic-" + query.get("example"),
-  );
-  const [session, setSession] = useState<Session | null>(
-    initial ? sampleSession(initial) : null,
-  );
-  const [source, setSource] = useState(initial?.original_text ?? "");
+  const initial = examples.find((e) => e.key === query.get("example"));
+  const [session, setSession] = useState<Analysis | null>(null);
+  const [source, setSource] = useState(initial?.source ?? "");
   const [category, setCategory] = useState<Category>(
-    initial?.project_summary.category ?? "other",
+    initial?.category ?? "other",
   );
   const [consent, setConsent] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, error, setError, cancel, run } = useAnalysis();
   const editor = useRef<HTMLTextAreaElement>(null);
   const count = lengthOf(source);
   function reset(edit = false) {
@@ -65,9 +56,8 @@ export function Workspace() {
       window.history.replaceState(null, "", "/workspace");
     requestAnimationFrame(() => editor.current?.focus());
   }
-  function open(next: Session) {
+  function sample(next: (typeof examples)[number]) {
     if (
-      next.example &&
       source &&
       source !== next.source &&
       !window.confirm("Replace the current message with this example?")
@@ -77,11 +67,7 @@ export function Workspace() {
     setCategory(next.category);
     setConsent(false);
     setError("");
-    setSession(next);
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      document.getElementById("review-heading")?.focus(),
-    );
+    editor.current?.focus();
   }
   async function submit() {
     if (!source.trim() || count > limit) {
@@ -93,17 +79,21 @@ export function Workspace() {
       editor.current?.focus();
       return;
     }
-    setBusy(true);
-    // Yield to the browser before opening a local review, without sending the text.
-    await new Promise((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    setConsent(false);
+    await run(
+      {
+        client_message: source,
+        project_category: category,
+        ai_consent: consent,
+      },
+      (result) => {
+        setSession(result);
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() =>
+          document.getElementById("review-heading")?.focus(),
+        );
+      },
     );
-    const example = examples.find(
-      (e) =>
-        e.original_text === source && category === e.project_summary.category,
-    );
-    open({ source, category, example });
-    setBusy(false);
   }
   if (session)
     return (
@@ -111,11 +101,11 @@ export function Workspace() {
         <div className="work-title">
           <div>
             <span className="eyebrow">
-              {session.example ? "Synthetic example" : "Manual review"} · No
-              live analysis
+              {modes[session.processing_mode]} ·{" "}
+              {Math.round(session.elapsed_ms)} ms
             </span>
             <h1 id="review-heading" tabIndex={-1}>
-              {session.example?.project_summary.title ?? "Project review"}
+              {session.project_summary.title}
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -129,7 +119,12 @@ export function Workspace() {
             </Button>
           </div>
         </div>
-        <Review {...session} />
+        {session.warnings.map((w) => (
+          <p role="status" className="note mb-4" key={w}>
+            {w}
+          </p>
+        ))}
+        <Review analysis={session} />
       </>
     );
   return (
@@ -140,6 +135,7 @@ export function Workspace() {
           <p>Start with a client message or explore a sample brief.</p>
         </div>
       </div>
+      <Steps step="Request" />
       <div className="start-grid">
         <form
           className="panel padded"
@@ -168,7 +164,10 @@ export function Workspace() {
               Project category
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as Category)}
+                onChange={(e) => {
+                  setCategory(e.target.value as Category);
+                  setConsent(false);
+                }}
               >
                 {Object.entries(categories).map(([value, label]) => (
                   <option value={value} key={value}>
@@ -200,6 +199,7 @@ export function Workspace() {
               placeholder="Paste an email, chat message, or project notes here…"
               onChange={(e) => {
                 setSource(e.target.value);
+                setConsent(false);
                 setError("");
               }}
             />
@@ -221,7 +221,8 @@ export function Workspace() {
               <span>
                 Allow AI assistance for this request
                 <span className="block text-muted-foreground mt-1 text-[13px]">
-                  Preview only. AI is offline and your text stays in this tab.
+                  BriefReady processes text on the server without saving it.
+                  Opting in also sends this message to Groq when available.
                 </span>
               </span>
             </label>
@@ -229,15 +230,28 @@ export function Workspace() {
               {busy ? (
                 <>
                   <LoaderCircle className="animate-spin" />
-                  Opening review…
+                  Analyzing…
                 </>
               ) : (
                 <>
-                  Review request <ArrowRight />
+                  {error && source.trim() && count <= limit
+                    ? "Retry analysis"
+                    : "Analyze request"}{" "}
+                  <ArrowRight />
                 </>
               )}
             </Button>
           </fieldset>
+          {busy && (
+            <Button
+              className="mt-2"
+              variant="outline"
+              type="button"
+              onClick={cancel}
+            >
+              Cancel analysis
+            </Button>
+          )}
         </form>
         <aside>
           <div className="panel padded">
@@ -246,22 +260,22 @@ export function Workspace() {
               Try an example
             </h2>
             <p className="mt-2 text-sm mb-5">
-              Explore a prepared analysis with synthetic data.
+              Load a synthetic request, then analyze it.
             </p>
             {examples.map((e, i) => {
               const Icon = icons[i];
               return (
                 <button
-                  key={e.analysis_id}
+                  key={e.key}
                   className="example"
                   disabled={busy}
-                  onClick={() => open(sampleSession(e))}
+                  onClick={() => sample(e)}
                 >
                   <span className="icon-box">
                     <Icon size={20} />
                   </span>
                   <span>
-                    {e.project_summary.title}
+                    {e.title}
                     <small>
                       {
                         [
@@ -278,11 +292,11 @@ export function Workspace() {
             })}
           </div>
           <div className="note">
-            <strong>About this preview</strong>
+            <strong>Before you share</strong>
             <p>
-              Examples include prewritten results. With your own message, you
-              can add decisions, manage deliverables and write your brief
-              manually. Automated analysis is pending.
+              Check each finding against the source. Ask the client about open
+              decisions and approve answers before adding them to the brief.
+              Copy your work before leaving this page.
             </p>
           </div>
         </aside>

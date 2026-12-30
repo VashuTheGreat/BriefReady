@@ -5,11 +5,20 @@ export default defineConfig({
   testMatch: "*.spec.ts",
   workers: 1,
   reporter: "list",
-  webServer: {
-    command: "npm run start -- -p 3197",
-    url: origin,
-    timeout: 30000,
-  },
+  webServer: [
+    {
+      command:
+        "cd .. && env -i PATH=\"$PATH\" HOME=/tmp APP_ENV=test DEBUG=false DATABASE_URL='' GROQ_API_KEY='' LOGFIRE_TOKEN='' LOGFIRE_SEND_TO_LOGFIRE=false LANGSMITH_TRACING=false LANGSMITH_API_KEY='' .venv/bin/python -B -m uvicorn api.main:app --host 127.0.0.1 --port 8197 --no-access-log",
+      url: "http://127.0.0.1:8197/health",
+      timeout: 30000,
+    },
+    {
+      env: { BRIEFREADY_API_ORIGIN: "http://127.0.0.1:8197" },
+      command: "npm run start -- -p 3197",
+      url: origin,
+      timeout: 30000,
+    },
+  ],
   use: {
     baseURL: origin,
     channel: "chrome",

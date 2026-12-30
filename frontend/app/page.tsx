@@ -107,7 +107,7 @@ export default function Home() {
           </div>
           <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
             <LockKeyhole size={15} />
-            No sign-up <span aria-hidden>·</span> Runs in your browser
+            No sign-up <span aria-hidden>·</span> AI is optional
           </div>
         </div>
         <Preview />
@@ -136,10 +136,10 @@ export default function Home() {
         <div>
           <h2>Private by default</h2>
           <p>
-            This preview uses synthetic examples and local manual review.
-            Nothing you paste is sent to AI or saved to a server. Leave out
-            secrets and confidential details. Future AI assistance will require
-            your consent.
+            BriefReady analyzes messages on our server without saving them. Only
+            opt in if you agree to send the submitted text to Groq for AI
+            review. Leave out secrets and confidential details. Verify the scope
+            before sharing.
           </p>
         </div>
         <Link href="/evaluation">

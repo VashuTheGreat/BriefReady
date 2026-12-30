@@ -330,17 +330,42 @@ class EndpointTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(r.warnings)
             mock.assert_not_called()
 
-    async def graph(self, response):
+    async def graph(self, response, model_name="default"):
         async def model(prompt):
             if isinstance(response, Exception):
                 raise response
             return response
 
         with patch("src.agents.nodes.requirements_node.get_llm") as llm:
-            llm.return_value.with_structured_output.return_value = RunnableLambda(model)
+            llm.return_value.model_name = model_name
+            structured = llm.return_value.with_structured_output
+            structured.return_value = RunnableLambda(model)
             r = await self.post("Build a website. Add a gallery.", ai_consent=True)
             llm.assert_called_once_with(temperature=0, bounded=True)
+            expected = (
+                {"method": "json_schema", "strict": False}
+                if model_name.startswith("openai/gpt-oss")
+                else {}
+            )
+            self.assertEqual(structured.call_args.kwargs, expected)
             return r
+
+    async def test_native_structured_review(self):
+        for model in ("openai/gpt-oss-20b", "openai/gpt-oss-120b"):
+            result = await self.graph(
+                {
+                    "confirmed": [
+                        {
+                            "title": "Site",
+                            "requirement": "Build a website",
+                            "evidence": "Build a website",
+                        }
+                    ]
+                },
+                model,
+            )
+            self.assertEqual(result.processing_mode, "ai_assisted")
+            self.assertEqual(checklist(result), ["Build a website", "Add a gallery"])
 
     async def test_structured_graph(self):
         r = await self.graph(

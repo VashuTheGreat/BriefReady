@@ -22,9 +22,11 @@ async def extract_requirements(
 ) -> dict[str, Requirements]:
     """Shared structured inference without the legacy content logging wrapper."""
     schema = schema_without_id(Requirements)
-    llm = (
-        get_llm(temperature=0, bounded=True) if private else get_llm()
-    ).with_structured_output(schema)
+    model = get_llm(temperature=0, bounded=True) if private else get_llm()
+    if private and model.model_name in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}:
+        llm = model.with_structured_output(schema, method="json_schema", strict=False)
+    else:
+        llm = model.with_structured_output(schema)
     chain = REQUIREMENTS_PROMPT | llm
     raw = await chain.ainvoke(
         {

@@ -43,23 +43,31 @@ export function CopyAction({ label, value }: { label: string; value: string }) {
 export function DecisionEditor({
   item,
   onSave,
+  initialText,
+  listed,
+  linked,
   onClose,
 }: {
   item?: Requirement;
+  initialText?: string;
+  listed?: boolean;
+  linked?: string[];
   onSave: (item: Requirement, deliverable: boolean) => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(
-    item?.status === "confirmed" ? item.statement : "",
+    initialText ?? (item?.status === "confirmed" ? item.statement : ""),
   );
   const [scope, setScope] = useState<Requirement["scope_qualifier"]>(
-    item && item.scope_qualifier !== "unknown"
-      ? item.scope_qualifier
-      : "required",
+    initialText
+      ? "unknown"
+      : item && item.scope_qualifier !== "unknown"
+        ? item.scope_qualifier
+        : "required",
   );
   const [deliverable, setDeliverable] = useState(
-    !item || item.category === "functional",
+    listed ?? (!item || item.category === "functional"),
   );
   useEffect(() => {
     const d = dialog.current!;
@@ -76,7 +84,7 @@ export function DecisionEditor({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim())
+          if (text.trim() && scope !== "unknown")
             onSave(
               decision(item?.id ?? crypto.randomUUID(), text, scope, item),
               scope === "required" && deliverable,
@@ -87,6 +95,12 @@ export function DecisionEditor({
           {item ? "Review requirement" : "Add requirement"}
         </h2>
         {item && <p className="mt-2 text-sm">{item.statement}</p>}
+        {linked && (
+          <p className="note">
+            This replaces the linked items with one human decision.{" "}
+            {linked.join(" · ")}
+          </p>
+        )}
         <label className="field mt-5">
           Your decision
           <textarea
@@ -103,6 +117,11 @@ export function DecisionEditor({
             value={scope}
             onChange={(e) => setScope(e.target.value as typeof scope)}
           >
+            {initialText && (
+              <option value="unknown" disabled>
+                Choose the agreed scope
+              </option>
+            )}
             {["required", "excluded", "optional", "conditional"].map(
               (value) => (
                 <option key={value} value={value}>
@@ -130,7 +149,9 @@ export function DecisionEditor({
           <Button type="button" onClick={onClose} variant="outline">
             Cancel
           </Button>
-          <Button disabled={!text.trim()}>Confirm decision</Button>
+          <Button disabled={!text.trim() || scope === "unknown"}>
+            Confirm decision
+          </Button>
         </div>
       </form>
     </dialog>

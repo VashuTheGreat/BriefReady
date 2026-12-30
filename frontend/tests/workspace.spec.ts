@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+async function submit(page: Page) {
+  await page.getByRole("button", { name: "Analyze request" }).click();
+  await expect(page.locator("#review-heading")).toBeVisible();
+}
 async function capture(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   expect(
@@ -20,7 +24,8 @@ for (const width of [1440, 390, 320, 820]) {
     ).toBeVisible();
     await capture(page, "home-" + width);
     await page.getByRole("link", { name: "Try an example" }).click();
-    await expect(page.getByText(/Synthetic example/)).toBeVisible();
+    await submit(page);
+    await expect(page.getByText(/Rules ·/)).toBeVisible();
     await capture(page, "review-" + width);
     await page.getByRole("tab", { name: "Questions" }).click();
     await expect(
@@ -39,17 +44,18 @@ test("Example highlights, decisions, tasks, questions and clipboard", async ({
 }) => {
   await page.goto("/workspace");
   await page.getByRole("button", { name: /Product launch/ }).click();
+  await submit(page);
   await page
-    .getByRole("button", { name: /^Write three social posts/ })
+    .getByRole("button", { name: /^three social posts/ })
     .press("Enter");
   await expect(page.locator(".original mark")).toHaveText("three social posts");
   await page.getByRole("checkbox").first().click();
   await expect(page.getByText("1 / 2")).toBeVisible();
-  await page.getByLabel("Confirm Write a launch email").click();
+  await page.getByLabel("Confirm Please write a launch email").click();
   await expect(page.getByText("Reviewed")).toBeVisible();
-  await page.getByLabel("Reject Write three social posts").click();
+  await page.getByLabel("Reject three social posts").click();
   await expect(page.getByText("1 / 1")).toBeVisible();
-  await page.getByLabel("Edit Write a launch email").click();
+  await page.getByLabel("Edit Please write a launch email").click();
   await page.getByLabel("Your decision").fill("Approved launch copy");
   await page.getByText("Confirm decision").click();
   await expect(page.getByText(/Human decision/)).toBeVisible();
@@ -71,16 +77,19 @@ test("Example highlights, decisions, tasks, questions and clipboard", async ({
 });
 test("Conflict resolution", async ({ page }) => {
   await page.goto("/workspace?example=mobile");
+  await submit(page);
   await expect(page.getByText("Scope conflict")).toBeVisible();
   await capture(page, "conflict");
   await page.getByText("Resolve conflict").click();
   await page.getByLabel("Your decision").fill("Deliver within 30 days");
   await page.getByText("Confirm decision").click();
   await expect(page.getByText("Scope conflict")).toHaveCount(0);
-  await expect(page.getByText("Deliver within 30 days")).toBeVisible();
+  await expect(
+    page.getByText("Deliver within 30 days", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(2);
 });
-test("Custom local review, no transmission, validation, consent and reset", async ({
+test("Custom API review, no transmission before submit, validation, consent and reset", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -90,7 +99,7 @@ test("Custom local review, no transmission, validation, consent and reset", asyn
   });
   await page.goto("/workspace");
   const input = page.getByLabel("Client message");
-  const review = page.getByRole("button", { name: "Review request" });
+  const review = page.getByRole("button", { name: "Analyze request" });
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await review.click();
   await expect(page.getByText(/Paste a client request/)).toBeVisible();
@@ -101,15 +110,20 @@ test("Custom local review, no transmission, validation, consent and reset", asyn
   await expect(input).toHaveValue("");
   await input.fill("My custom brief 🚀");
   await page.getByRole("checkbox").click();
+  expect(requests).toEqual([]);
   await review.click();
-  await expect(page.getByText(/Manual review ·/)).toBeVisible();
+  await expect(page.getByText(/Rules fallback ·/)).toBeVisible();
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByLabel("Your decision").fill("Optional launch");
   await page.getByRole("combobox", { name: "Scope" }).selectOption("optional");
   await page.getByText("Confirm decision").click();
-  await expect(page.getByText("Optional launch")).toBeVisible();
+  await expect(
+    page.getByText("Optional launch", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("0 / 0")).toBeVisible();
-  expect(requests).toEqual([]);
+  expect(requests.map((url) => new URL(url).pathname)).toEqual([
+    "/api/v2/analyze",
+  ]);
 });
 test("Clipboard denial gives a manual recovery and preserves draft edits", async ({
   page,
@@ -124,6 +138,7 @@ test("Clipboard denial gives a manual recovery and preserves draft edits", async
     }),
   );
   await page.goto("/workspace?example=cafe");
+  await submit(page);
   await page.getByRole("tab", { name: "Brief" }).click();
   await page
     .getByLabel("Project brief", { exact: true })
@@ -131,10 +146,193 @@ test("Clipboard denial gives a manual recovery and preserves draft edits", async
   await page.getByRole("button", { name: "Copy brief" }).click();
   await expect(page.getByText(/Copy unavailable/)).toBeVisible();
   await page.getByRole("tab", { name: "Requirements" }).click();
-  await page.getByLabel("Reject Add a contact form").click();
+  await page.getByLabel("Reject Please include a contact form").click();
   await page.getByRole("tab", { name: "Brief" }).click();
   await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
     "Edited project brief",
   );
   await expect(page.getByText(/Requirements changed/)).toBeVisible();
+});
+
+test("Separate client answer, explicit approval and original evidence", async ({
+  page,
+}) => {
+  const bodies: Record<string, unknown>[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/v2/analyze")) bodies.push(r.postDataJSON());
+  });
+  await page.goto("/workspace");
+  const original =
+    "🚀\nBuild an Android app. Deliver within 7 days. The deadline is 30 days.";
+  await page.getByLabel("Client message").fill(original);
+  await page.getByRole("checkbox").click();
+  await submit(page);
+  await page.getByRole("tab", { name: "Questions" }).click();
+  await page.getByText("Enter client answer").first().click();
+  const answer = "Deliver within 21 days.";
+  await page.getByLabel("Answer 1", { exact: true }).fill(answer);
+  await expect(
+    page.getByLabel("Allow Groq AI review").first(),
+  ).not.toBeChecked();
+  await page.getByRole("button", { name: "Analyze answer" }).click();
+  await expect(page.getByText(/Answer review · Rules/)).toBeVisible();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toMatchObject({
+    client_message: answer,
+    ai_consent: false,
+  });
+  await page.getByRole("tab", { name: "Requirements" }).click();
+  await expect(page.getByText("Scope conflict")).toBeVisible();
+  await page.getByRole("tab", { name: "Questions" }).click();
+  await page.getByText("Review decision").click();
+  await expect(page.getByLabel("Your decision")).toHaveValue(answer);
+  await page.getByRole("combobox", { name: "Scope" }).selectOption("required");
+  await page.getByText("Confirm decision").click();
+  await expect(page.getByText(/Reviewed answer ·/)).toBeVisible();
+  await page.getByRole("tab", { name: "Requirements" }).click();
+  await expect(page.getByText("Scope conflict")).toHaveCount(0);
+  await expect(page.getByText(/Human decision · required/)).toBeVisible();
+  await page.getByText(/Original evidence/).click();
+  await page
+    .getByRole("button", { name: "Deliver within 7 days", exact: true })
+    .click();
+  await expect(page.locator(".original mark")).toHaveText(
+    "Deliver within 7 days",
+  );
+  expect(await page.locator(".original").textContent()).toBe(original);
+  await page.getByRole("tab", { name: "Brief" }).click();
+  const brief = page.getByLabel("Project brief", { exact: true });
+  await expect(brief).toHaveValue(/21 days.*human decision/);
+  await expect(brief).not.toHaveValue(/7 days|30 days/);
+});
+
+test("API failure, cancellation and retry preserve input without a sample fallback", async ({
+  page,
+}) => {
+  await page.goto("/workspace");
+  const message = "Design a museum poster.";
+  await page.getByLabel("Client message").fill(message);
+  const url = "**/api/v2/analyze";
+  await page.route(url, (r) => r.fulfill({ status: 503 }), { times: 1 });
+  await page.getByText("Analyze request").click();
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "unavailable",
+  );
+  await page.route(
+    url,
+    async (r) => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await r.continue();
+    },
+    { times: 1 },
+  );
+  await page.getByText("Retry analysis").click();
+  await page.getByText("Cancel analysis").click();
+  await expect(page.getByLabel("Client message")).toHaveValue(message);
+  await page.getByText("Retry analysis").click();
+  await expect(page.locator("#review-heading")).toHaveText("Design");
+});
+
+test("Unicode evidence and scope filtering", async ({ page }) => {
+  await page.goto("/workspace");
+  const message =
+    "🚀 Café\nBuild a website without authentication. Add analytics only if approved.";
+  await page.getByLabel("Client message").fill(message);
+  await submit(page);
+  await page.getByRole("button", { name: /^without authentication/ }).click();
+  await expect(page.locator(".original mark")).toHaveText(
+    "without authentication",
+  );
+  await expect(page.locator(".task")).toHaveCount(1);
+  await expect(page.locator(".task")).toHaveText("Build a website");
+  await expect(page.getByText(/conditional ·/)).toBeVisible();
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
+    /Excluded scope\n- without authentication/,
+  );
+});
+test("All category hints reach FastAPI and show actual category-specific gaps", async ({
+  page,
+}) => {
+  const gaps = [
+    "Site structure",
+    "Target platforms",
+    "User roles",
+    "Data sources",
+    "Delivery formats",
+    "Target audience",
+    "Process owner",
+    "Intended outcome",
+  ];
+  for (const [index, gap] of gaps.entries()) {
+    await page.goto("/workspace");
+    await page.getByLabel("Project category").selectOption({ index });
+    await page.getByLabel("Client message").fill("Create a project plan.");
+    await submit(page);
+    await expect(
+      page.locator(".missing").getByText(gap, { exact: true }),
+    ).toBeVisible();
+  }
+});
+test("Print includes edited brief and current checklist only", async ({
+  page,
+}) => {
+  await page.goto("/workspace");
+  await page
+    .getByLabel("Client message")
+    .fill("Build a website. Include login. Budget is $500.");
+  await submit(page);
+  await page.locator(".task").first().click();
+  await page.getByRole("tab", { name: "Questions" }).click();
+  await page.getByText("Enter client answer").first().click();
+  await page
+    .getByLabel("Answer 1", { exact: true })
+    .fill("Private synthetic note");
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await page
+    .getByLabel("Project brief", { exact: true })
+    .fill("Reviewed website brief");
+  await page.evaluate(() => {
+    window.print = () => (document.body.dataset.print = "called");
+  });
+  await page.getByRole("button", { name: "Print / Save as PDF" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-print", "called");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".brief-print")).toBeVisible();
+  await expect(page.locator(".review-grid")).toBeHidden();
+  const text = await page.locator("body").innerText();
+  expect(text).toContain("Reviewed website brief");
+  expect(text).toContain("[x] Build a website");
+  expect(text).toContain("[ ] Include login");
+  expect(text).not.toMatch(/Private synthetic note|Budget is|Original request/);
+  const pdf = await page.pdf({ format: "A4" });
+  expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+});
+test("Human deliverable approval updates checklist while preserving edited draft", async ({
+  page,
+}) => {
+  await page.goto("/workspace");
+  await page.getByLabel("Client message").fill("Budget is $500.");
+  await submit(page);
+  await page.getByRole("tab", { name: "Brief" }).click();
+  const brief = page.getByLabel("Project brief", { exact: true });
+  await brief.fill("Custom draft");
+  await page.getByRole("tab", { name: "Questions" }).click();
+  await page.getByText("Enter client answer").first().click();
+  await page.getByLabel("Answer 1", { exact: true }).fill("Design a logo");
+  await page.getByText("Analyze answer", { exact: true }).first().click();
+  await page.getByText("Review decision").click();
+  await expect(page.getByText("Confirm decision")).toBeDisabled();
+  await page.getByRole("combobox", { name: "Scope" }).selectOption("required");
+  await page.getByText("Confirm decision").click();
+  await expect(page.locator(".task")).toHaveText("Design a logo");
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await expect(brief).toHaveValue("Custom draft");
+  await page.getByText("Compare updated draft").click();
+  await expect(page.locator(".results details:visible p").last()).toContainText(
+    "Design a logo (human decision)",
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Rebuild draft").click();
+  await expect(brief).toHaveValue(/Design a logo \(human decision\)/);
 });
