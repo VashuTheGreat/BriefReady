@@ -22,6 +22,13 @@ async def extract_requirements(
 ) -> dict[str, Requirements]:
     """Shared structured inference without the legacy content logging wrapper."""
     schema = schema_without_id(Requirements)
+    if private:
+        for definition in [schema, *schema["$defs"].values()]:
+            if definition.get("type") == "object":
+                definition["additionalProperties"] = False
+        schema["$defs"]["ConfirmedRequirements"]["properties"]["requirement"][
+            "description"
+        ] = "Copy the complete source clause exactly, identical to evidence, including negations. Never paraphrase."
     model = get_llm(temperature=0, bounded=True) if private else get_llm()
     if private and model.model_name in {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}:
         llm = model.with_structured_output(schema, method="json_schema", strict=False)
@@ -51,7 +58,8 @@ async def extract_requirements(
             if not isinstance(rows, list) or len(rows) > 64:
                 raise ValueError("Invalid candidate list")
             if any(
-                not isinstance(item, dict) or item.keys() - model.model_fields.keys()
+                not isinstance(item, dict)
+                or item.keys() - (model.model_fields.keys() - {"id"})
                 for item in rows
             ):
                 raise ValueError("Unexpected candidate fields")

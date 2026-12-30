@@ -1,3 +1,4 @@
+import { DocumentText, PrintBrand } from "./document";
 import { RequirementList } from "./requirement-list";
 import { useState, useRef } from "react";
 import {
@@ -27,6 +28,16 @@ import { Checkbox } from "./ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { CopyAction, DecisionEditor } from "./actions";
 
+const impacts: Record<string, string> = {
+  budget: "The budget determines which work fits the quote.",
+  timeline: "The agreed date sets the delivery schedule.",
+  platform: "Supported platforms determine what needs testing.",
+  responsibility: "Clear ownership prevents delays at handoff.",
+  constraint: "Agree on the conditions for signing off the work.",
+  functional: "This decision affects what belongs in the estimate.",
+  design: "A shared reference gives both sides a standard for review.",
+};
+
 export function Review({ analysis }: { analysis: Analysis }) {
   const source = analysis.original_text;
   const { category, title } = analysis.project_summary;
@@ -48,6 +59,18 @@ export function Review({ analysis }: { analysis: Analysis }) {
   const [manual, setManual] = useState("");
 
   const [tab, setTab] = useState("requirements");
+  const [preview, setPreview] = useState(false);
+  const [printed, setPrinted] = useState(false);
+  function navigate(next: string) {
+    setTab(next);
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>(
+        ".results [role=tab][data-state=active]",
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest" });
+    });
+  }
   const paper = useRef<HTMLDivElement>(null);
   const selected = active?.startsWith("archive:")
     ? analysis.requirements.find((r) => r.id === active.slice(8))
@@ -114,6 +137,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
   return (
     <>
       <Steps
+        onStep={navigate}
         step={
           tab === "requirements"
             ? "Review"
@@ -122,9 +146,9 @@ export function Review({ analysis }: { analysis: Analysis }) {
               : "Finalize"
         }
       />
-      <div className="review-grid">
+      <div className="review-grid" data-section={tab}>
         <aside>
-          <div className="panel padded" ref={paper}>
+          <div className="panel padded source-sheet" ref={paper}>
             <h2 className="with-icon">
               <MessageSquareText />
               Original request
@@ -162,7 +186,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                     : "Select a source quote to highlight it."}
             </p>
           </div>
-          <div className="panel padded mt-5">
+          <div className="panel padded task-sheet mt-5">
             <div className="row-between">
               <h2 className="with-icon">
                 <ClipboardList />
@@ -198,7 +222,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
             )}
           </div>
           {archived.length > 0 && (
-            <details className="panel padded mt-5">
+            <details className="panel padded archive mt-5">
               <summary>Original evidence ({archived.length})</summary>
               {archived.map((r) => (
                 <button
@@ -212,7 +236,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
             </details>
           )}
         </aside>
-        <Tabs value={tab} onValueChange={setTab} className="panel results">
+        <Tabs value={tab} onValueChange={navigate} className="panel results">
           <TabsList variant="line" aria-label="Review sections">
             {(
               [
@@ -239,6 +263,19 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 Add
               </Button>
             </div>
+            <div className="summary-line">
+              {(["confirmed", "unclear", "missing"] as const).map(
+                (status, i) => (
+                  <span key={status} className={"tone-" + i}>
+                    {rows.filter((r) => r.status === status).length} {status}
+                  </span>
+                ),
+              )}
+            </div>
+            <p className="review-help">
+              Select a finding to inspect its source. A missing decision has no
+              quote.
+            </p>
             {conflicts.map((c) => (
               <section key={c.explanation} className="conflict">
                 <h3 className="with-icon">
@@ -249,7 +286,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 {c.requirement_ids.map((id) => (
                   <button
                     key={id}
-                    className="underline mr-4"
+                    className="conflict-link"
                     onClick={() => highlight(id)}
                   >
                     {rows.find((r) => r.id === id)?.source_quote}
@@ -281,7 +318,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
             <Button
               variant="outline"
               className="mt-5"
-              onClick={() => setTab("questions")}
+              onClick={() => navigate("questions")}
             >
               Review questions <ArrowRightIcon />
             </Button>
@@ -304,6 +341,12 @@ export function Review({ analysis }: { analysis: Analysis }) {
             )}
             {current.map((q, i) => {
               const key = q.requirement_ids.join(":");
+              const linked = rows.filter(
+                (r) => q.requirement_ids.includes(r.id) && open(r.id),
+              );
+              const conflict = conflicts.find((c) =>
+                c.requirement_ids.some((id) => q.requirement_ids.includes(id)),
+              );
               return (
                 <div className="question" key={key}>
                   <label className="field">
@@ -326,6 +369,23 @@ export function Review({ analysis }: { analysis: Analysis }) {
                       }}
                     />
                   </label>
+                  <div className="question-context">
+                    <strong>
+                      {conflict
+                        ? "Conflicting terms"
+                        : linked.some((r) => r.status === "missing")
+                          ? "Missing decision"
+                          : "Unclear scope"}
+                    </strong>
+                    {linked.map((r) => (
+                      <span key={r.id}>{r.statement}</span>
+                    ))}
+                    <p className="w-full">
+                      {conflict?.explanation ??
+                        impacts[linked[0]?.category] ??
+                        "Clarify this before committing to the scope."}
+                    </p>
+                  </div>
                   <Clarification
                     question={q}
                     index={i + 1}
@@ -361,7 +421,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 }}
               />
             </label>
-            <Button onClick={() => setTab("brief")}>
+            <Button onClick={() => navigate("brief")}>
               Edit project brief <ArrowRightIcon />
             </Button>
           </TabsContent>
@@ -371,7 +431,11 @@ export function Review({ analysis }: { analysis: Analysis }) {
               <CopyAction label="brief" value={brief} />
             </div>
             <p className="text-sm mt-2 mb-5">
-              Edit the draft directly. Review any changes before sharing.
+              {draft === null
+                ? "Generated from your review"
+                : "Manually edited"}{" "}
+              · {rows.filter((r) => r.status !== "confirmed").length} open
+              decisions
             </p>
             {stale && (
               <div className="note mb-4">
@@ -392,18 +456,40 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 </Button>
               </div>
             )}
-            <textarea
-              className="draft"
-              aria-label="Project brief"
-              value={brief}
-              rows={17}
-              onChange={(e) => setDraft(e.target.value)}
-            />
+            <div className="doc-bar">
+              <span>
+                BriefReady
+                <b className="hidden sm:inline font-normal"> / Document</b>
+              </span>
+              <button
+                aria-pressed={preview}
+                onClick={() => setPreview(!preview)}
+              >
+                {preview ? "Return to editor" : "Preview document"}
+              </button>
+            </div>
+            {preview ? (
+              <DocumentText text={brief} />
+            ) : (
+              <textarea
+                className="draft"
+                aria-label="Project brief"
+                value={brief}
+                rows={17}
+                onChange={(e) => {
+                  setPrinted(false);
+                  setDraft(e.target.value);
+                }}
+              />
+            )}
             <div className="row-between mt-4">
               <Button
                 variant="outline"
                 disabled={!brief.trim() || stale}
-                onClick={() => window.print()}
+                onClick={() => {
+                  window.print();
+                  setPrinted(true);
+                }}
               >
                 <Printer />
                 Print / Save as PDF
@@ -425,6 +511,11 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 Rebuild draft
               </Button>
             </div>
+            {printed && (
+              <p role="status" className="text-sm mt-3">
+                Print dialog requested. Select Save as PDF to keep a copy.
+              </p>
+            )}
           </TabsContent>
         </Tabs>
         {editor && (
@@ -449,8 +540,8 @@ export function Review({ analysis }: { analysis: Analysis }) {
         )}
       </div>
       <article className="brief-print">
-        <h1>BriefReady · Project brief</h1>
-        <p>{brief}</p>
+        <PrintBrand />
+        <DocumentText text={brief} />
         {checklist.length > 0 && (
           <>
             <h2>Deliverables</h2>

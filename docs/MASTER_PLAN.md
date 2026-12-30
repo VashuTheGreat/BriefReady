@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 3 are approved. Phase 4A is implemented for local review. Phase 4B and deployment await approval.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 4A are approved. Phases 4B–4E were reviewed. Product features are frozen after the release correction. Human testing is pending. Phase 5 requires explicit approval.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -27,9 +27,11 @@ with conflict detection, and an editable copy-ready brief with an accessible che
 The separate **15 points** are for proposing three new Round 3 improvements.
 Describe their value in the submission and defer their implementation.
 
-1. Automated client collaboration collects answers through a shared client view and proposes updates for approval.
-2. Brief versioning compares approved scopes and highlights changes to cost, timing or deliverables.
-3. Advanced acceptance criteria turn approved scope into measurable checks for human review.
+1. Secure client approvals would remove manual re-entry. Use revocable, expiring invitations scoped to specific questions and a separate approval record. Acceptance requires every expired, revoked or out-of-scope invitation in the test matrix to be denied and zero changes to approved scope without explicit review.
+2. Brief history would reveal changes to deliverables, price and timing. Add opt-in storage for access-controlled, immutable snapshots with stable evidence references. In a labelled edit sequence, identify every addition, deletion and modification, restore the original snapshot exactly and preserve its original citations.
+3. An acceptance criteria builder would make sign-off testable. Propose Given/When/Then checks linked to confirmed requirement IDs. Require human approval before export. Every exported criterion must resolve to a current confirmed item and every changed or rejected parent must invalidate its previous approval.
+
+These proposals require separate design and privacy review. Round 2 already supports manual clarification and keeps review state in memory.
 
 Support all [eight project categories](PROJECT_OVERVIEW.md). Ask only relevant
 questions, such as campaign channels for marketing work, without assuming a website.
@@ -68,7 +70,7 @@ Tasks 1.1 and 1.2 passed local verification against synthetic examples and manua
 Siddharth implemented this phase on the feature branch with no parallel backend work.
 The table preserves the original ownership plan. The stateless endpoint uses local
 rules and optional review through the shared LangGraph requirements branch.
-Local checks cover the provider boundary with mocks. Accuracy evaluation remains in Phase 4.
+Local checks cover the provider boundary with mocks. See the [development benchmark](EVALUATION_AND_RESEARCH.md) for measured accuracy.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|
@@ -101,7 +103,13 @@ Phase 4A covers task 4.1 and its security regressions. Default startup isolates
 legacy routes and database initialization. See the [public inventory](API_CONTRACT.md#backend-route-inventory)
 and [production controls](API_CONTRACT.md#production-controls). Public release
 requires verified ingress isolation, shared abuse controls and logging policies.
-Scenario evaluation, labelled measurements and interviews remain pending.
+Phase 4B measured 20 labelled development scenarios. Phase 4C prepared the
+counterbalanced study. Participation and interview findings remain pending.
+Phase 4D added the interactive example, evidence review and document redesign.
+Phase 4E covers review diagnostics, prioritized questions and a frozen synthetic holdout. The first holdout missed the recall and unsupported-confirmation targets.
+The release correction addressed automatic checklist eligibility and clause
+boundaries. The rerun is a regression on previously inspected examples.
+See the [verification log](PROGRESS.md) for local checks and limitations.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|

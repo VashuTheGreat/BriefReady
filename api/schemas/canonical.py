@@ -31,6 +31,14 @@ class Requirement(ContractModel):
     scope_qualifier: Literal["required", "excluded", "optional", "conditional", "unknown"]
     provenance: Literal["source", "gap", "human"]
 
+    @property
+    def checklist_eligible(self) -> bool:
+        return (
+            self.status == "confirmed"
+            and self.scope_qualifier == "required"
+            and (self.provenance == "human" or self.category in {"functional", "integration"})
+        )
+
     @model_validator(mode="after")
     def check_origin(self) -> Self:
         evidence = (self.source_quote, self.start_offset, self.end_offset)
@@ -96,9 +104,9 @@ class CanonicalAnalysisResponse(ContractModel):
             raise ValueError("Questions must be ordered by decreasing priority")
         eligible = {
             key for key, item in items.items()
-            if item.status == "confirmed" and item.scope_qualifier == "required"
+            if item.checklist_eligible
         }
         checklist = set(self.deliverables_checklist)
         if len(checklist) != len(self.deliverables_checklist) or not checklist <= eligible:
-            raise ValueError("Checklist must reference distinct confirmed required items")
+            raise ValueError("Checklist must reference distinct confirmed required deliverables")
         return self

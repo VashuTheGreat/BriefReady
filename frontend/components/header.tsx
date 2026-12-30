@@ -31,7 +31,7 @@ export function Header() {
         {path === "/workspace" ? (
           <span className="flex gap-2 items-center text-sm text-muted-foreground">
             <ShieldCheck size={17} />
-            No saved sessions
+            Session only
           </span>
         ) : (
           <Button asChild>

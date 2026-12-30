@@ -57,7 +57,11 @@ const requirement = z.strictObject({
 export type Requirement = z.infer<typeof requirement>;
 export type AnalysisRequest = z.input<typeof requestSchema>;
 export const eligible = (r: Requirement) =>
-  r.status === "confirmed" && r.scope_qualifier === "required";
+  r.status === "confirmed" &&
+  r.scope_qualifier === "required" &&
+  (r.provenance === "human" ||
+    r.category === "functional" ||
+    r.category === "integration");
 export function span(source: string, r: Requirement) {
   const { start_offset: a, end_offset: b, source_quote: q } = r;
   if (

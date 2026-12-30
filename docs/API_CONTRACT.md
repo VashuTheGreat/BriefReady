@@ -149,12 +149,19 @@ boundaries are 5 and 9. Render text nodes and highlight only after matching.
 7. Map suggestions through `api.analysis_mapping.map_candidates` and verify against local evidence. Reject unanchored or ambiguous model spans and expanded claims. AI can flag uncertainty but cannot add mandatory work.
 8. Add category-specific gaps and rank up to five distinct questions.
 9. Compose confirmed scope, exclusions and open decisions separately. Use “To be confirmed” for unresolved scope.
-10. Return unique checklist IDs for confirmed mandatory deliverables.
+10. Return unique checklist IDs only for confirmed required functional or integration work from the source. Keep constraints and preferences out of automatic deliverables. A reviewer may explicitly add an approved required human decision.
 11. Review results in the workspace and explicitly approve changes before copying or printing.
 
 Without consent the mode is `rules`. Accepted structured review uses
 `ai_assisted`. Skipped or failed opt-in processing returns `rules_fallback`
-and a warning. Recognized instruction-like text is skipped and disables AI.
+and a warning. Failed review can include a fixed diagnostic code in the
+existing warnings array. Examples include `candidate_schema`, `quote_missing`,
+`quote_ambiguous`, `claim_rewritten`, `duplicate_status`, `invalid_offsets`,
+`clause_mismatch`, `partial_clause`, `scope_mismatch`, `provider_limit` and
+`timeout`. Never include exception details or submitted text in diagnostics.
+Provider offsets are not trusted. Compute offsets from a unique literal
+occurrence and verify the full slice before comparing local punctuation
+boundaries. Recognized instruction-like text is skipped and disables AI.
 Local rules leave passages over 1,000 code points without sentence breaks
 unresolved. Beyond 128 source items the service warns, leaves the reviewed
 subset unresolved and skips AI. These English heuristics cannot establish

@@ -24,7 +24,7 @@ for (const width of [1440, 390, 320, 820]) {
     ).toBeVisible();
     await capture(page, "home-" + width);
     await page.getByRole("link", { name: "Try an example" }).click();
-    await submit(page);
+    await expect(page.locator("#review-heading")).toBeVisible();
     await expect(page.getByText(/Rules ·/)).toBeVisible();
     await capture(page, "review-" + width);
     await page.getByRole("tab", { name: "Questions" }).click();
@@ -35,7 +35,7 @@ for (const width of [1440, 390, 320, 820]) {
     await expect(page.getByLabel("Client message")).toBeVisible();
     await capture(page, "workspace-" + width);
     await page.getByRole("link", { name: "Evaluation" }).click();
-    await expect(page.getByText("Results pending")).toBeVisible();
+    await expect(page.getByText("Human research pending")).toBeVisible();
     await capture(page, "evaluation-" + width);
   });
 }
@@ -305,7 +305,10 @@ test("Print includes edited brief and current checklist only", async ({
   expect(text).toContain("[x] Build a website");
   expect(text).toContain("[ ] Include login");
   expect(text).not.toMatch(/Private synthetic note|Budget is|Original request/);
-  const pdf = await page.pdf({ format: "A4" });
+  const pdf = await page.pdf({
+    path: "tests/artifacts/edited.pdf",
+    format: "A4",
+  });
   expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
 });
 test("Human deliverable approval updates checklist while preserving edited draft", async ({
@@ -335,4 +338,110 @@ test("Human deliverable approval updates checklist while preserving edited draft
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByText("Rebuild draft").click();
   await expect(brief).toHaveValue(/Design a logo \(human decision\)/);
+});
+
+test("Keyboard preview, one real example and manual document preview", async ({
+  page,
+}) => {
+  const consents: boolean[] = [];
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api/v2/analyze"))
+      consents.push(req.postDataJSON().ai_consent);
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Confirmed Website/ }).press("Enter");
+  await expect(page.locator("mark.green")).toContainText("online menu");
+  await page.getByRole("button", { name: "Draft brief" }).press("Space");
+  await expect(page.locator(".extract")).toContainText("Design references");
+  expect(consents).toEqual([]);
+  await page.getByRole("link", { name: "Try an example" }).press("Enter");
+  await page.locator("#review-heading").waitFor();
+  await page.getByRole("button", { name: /Finalize/ }).press("Enter");
+  const draft = page.getByLabel("Project brief", { exact: true });
+  await draft.fill("Revised scope\nMenu for the café");
+  await page.getByRole("button", { name: "Preview document" }).press("Enter");
+  await expect(page.locator(".results .document-text")).toContainText(
+    "Menu for the café",
+  );
+  await page.getByRole("button", { name: "Return to editor" }).press("Enter");
+  await expect(draft).toHaveValue("Revised scope\nMenu for the café");
+  expect(consents).toEqual([false]);
+});
+
+test("Fresh judge journey with two rules-only requests", async ({ page }) => {
+  const consent: boolean[] = [];
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api/v2/analyze"))
+      consent.push(req.postDataJSON().ai_consent);
+  });
+  const start = performance.now();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try an example" }).click();
+  await expect(page.getByText(/Rules ·/)).toBeVisible();
+  await page
+    .locator(".requirement > button")
+    .filter({ hasText: "ASAP" })
+    .click();
+  await expect(page.locator(".original mark")).toHaveText("ASAP");
+  await page.getByRole("tab", { name: "Questions" }).click();
+  const index = await page
+    .locator(".question .field textarea")
+    .evaluateAll((nodes) =>
+      nodes.findIndex((el) =>
+        (el as HTMLTextAreaElement).value.includes("target delivery date"),
+      ),
+    );
+  expect(index).toBeGreaterThanOrEqual(0);
+  const question = page.locator(".question").nth(index);
+  await question.getByText("Enter client answer").click();
+  await question.getByLabel(/Answer \d/).fill("Deliver by July 19.");
+  await expect(question.getByRole("checkbox")).not.toBeChecked();
+  await question.getByText("Analyze answer").click();
+  await expect(question.getByText("Answer review · Rules")).toBeVisible();
+  await question.getByText("Review decision").click();
+  await page.getByRole("combobox", { name: "Scope" }).selectOption("required");
+  await page.getByText("Confirm decision").click();
+  await page.getByRole("tab", { name: "Brief" }).click();
+  const draft = await page
+    .getByLabel("Project brief", { exact: true })
+    .inputValue();
+  expect(draft).toMatch(/July 19.*human decision/);
+  await page.getByRole("button", { name: "Copy brief" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(draft);
+  await page.getByRole("link", { name: "Evaluation" }).click();
+  await expect(page.getByText("Where rules fall short")).toBeVisible();
+  expect(consent).toEqual([false, false]);
+  console.log(
+    "Automated judge journey (ms)",
+    Math.round(performance.now() - start),
+  );
+});
+
+test("Checklist separates requested features and leaves tone open", async ({
+  page,
+}) => {
+  await page.goto("/workspace");
+  await page
+    .getByLabel("Client message")
+    .fill(
+      "Build a bilingual website with a searchable archive. Make the voice friendly.",
+    );
+  await submit(page);
+  await expect(page.locator(".task-sheet .task")).toHaveText([
+    "Build a bilingual website",
+    "a searchable archive",
+  ]);
+  await page
+    .locator(".requirement > button")
+    .filter({ hasText: "friendly" })
+    .click();
+  await expect(page.locator(".original mark")).toHaveText("friendly");
+  await page.getByRole("tab", { name: "Brief" }).click();
+  const brief = await page
+    .getByLabel("Project brief", { exact: true })
+    .inputValue();
+  expect(brief.split("Open decisions")[0]).not.toContain("friendly");
+  expect(brief).toContain("Open decisions — To be confirmed\n- friendly");
 });

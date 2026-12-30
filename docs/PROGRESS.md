@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Phase 4A review · branch `feat/siddharth-round2` · checkpoint `f9ffe19`.
+30 December 2026 · Release feature freeze · branch `feat/siddharth-round2` · checkpoint `fd71966`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -20,8 +20,95 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 3.3 | Verified locally | Separate answer analysis, explicit scope approval, human provenance and retained original evidence. |
 | 3.4 | Verified locally | Chrome print styles and PDF generation with current edited text and checklist. |
 | 4.1 | Locally verified | Legacy isolation, stateless startup, request limits, consent, proxy, CSP, headers and logging. Hosting controls outstanding. |
-| 4.2, 4.3, 4.4 | Pending | Phase 4B scenario evaluation, labelled measurements and professional research have not started. |
+| 4.2, 4.3 | Verified locally | 20 labelled synthetic scenarios, all eight categories. AI opt-in comparison limited to fallback. |
+| 4.4 | Materials prepared | Consent, timed tasks, questionnaire and blank template ready. Zero participants recorded. |
 | 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
+
+## Release correction and feature freeze · 30 December 2026
+
+- Tasks 4.2 and 4.3. Kept subjective tone and unclear constraints open,
+  split explicit compound deliverables into distinct source spans and
+  restricted automatic checklist eligibility in composition and both validators.
+  Explicit human review remains available.
+- Verified all historical aggregates and the frozen dataset are unchanged.
+  On the same 12 previously inspected requests the scorer flagged 0/38
+  unsupported confirmations and 0/18 invalid tasks. One extra platform
+  confirmation remains unaligned. This is regression evidence only.
+  [Evaluation details](EVALUATION_AND_RESEARCH.md#25-release-correction--previously-inspected-cases)
+  preserve the first run and the subsequent measurements separately.
+- Backend 59/59, frontend units 13/13 and production Chrome 28/28 in 35.2 s.
+  The automated judge journey took 1,477 ms. The new browser test checked
+  separate checklist entries, tone evidence and the open decision in the brief.
+  Production build, TypeScript, ESLint, Ruff, Git whitespace, security checks
+  and all eight viewport checks passed. No live Groq calls.
+- Features frozen. Phase 5 requires deployment approval and verification of
+  private backend ingress, production origins and TLS, shared limits, secret
+  handling, log redaction, browser policies and a fresh public rules-only
+  paste-to-copy check. No deployment performed.
+
+## Phase 4E · 30 December 2026
+
+Continued from the uncommitted 4B–4D changes at `fd71966`.
+The [evaluation record](EVALUATION_AND_RESEARCH.md) separates historical
+results, the current 20 development cases and the first 12 holdout cases.
+
+- **4.2.** Added fixed AI fallback diagnostic codes and checked private
+  structured schema, exact clause punctuation, duplicate status, Unicode,
+  excluded scope and sanitized errors with synthetic mocks. No Groq calls.
+  Historical failures cannot be attributed to a specific cause.
+- **4.3.** Reviewed all 34 uncredited prompts. Project-specific questions
+  and prioritization raised development relevance from 53/87 to 55/84.
+  The frozen holdout scored 45/57 recall and 1/38 unsupported confirmations,
+  with two further confirmations unaligned. Both proposal targets were missed.
+  These are the original measurements before the release correction.
+- **4.4.** Participation remains pending. A fresh Chrome context ran the
+  example, selected ASAP, approved a specific date, checked the human decision,
+  copied the brief and opened Evaluation. Both requests used rules without
+  consent or provider credentials. The automated interval from landing
+  navigation to visible holdout results was 1,571 ms, excluding browser setup.
+  This does not measure human completion time.
+- Backend 55/55, frontend units 12/12, production Chrome 27/27 in 33.3 s.
+  TypeScript, ESLint, Ruff, production build and Git whitespace passed.
+  Security regressions passed, including legacy isolation, request limits,
+  consent, no-store, CSP, sanitized errors and proxy controls. No horizontal
+  overflow at eight test widths. Axe reported no violations in the 12 scanned
+  states. Desktop and mobile evaluation captures were inspected locally.
+  Phase 5 remains pending.
+
+## Phases 4B–4D · 30 December 2026
+
+Started clean at `fd71966`, matching origin. Phase 4A approved. No deployment.
+
+- **4B.** The [development benchmark](EVALUATION_AND_RESEARCH.md#23-development-benchmark--30-december-2026)
+  records extraction, evidence, fallback and timing results. Rules recovered
+  78/79 labels after corrections, up from 67. A new numeric print-order test
+  initially missed a conflict. Narrowing the print directive to physical orders
+  fixed it. A fresh rules run reproduced both cohorts' counts, rates and modes.
+  Stopped live testing after six attempts on HTTP 429. Zero accepted AI outputs.
+- **4C.** The [short study](EVALUATION_AND_RESEARCH.md#4-short-usability-study--ready-to-share)
+  is ready for 5–8 volunteers. No observations, ratings or time savings yet.
+- **4D.** Baseline inspection found weak workflow contrast, review actions
+  buried below mobile checklists, minimal conflict context and flat print text.
+  Added local serif and sans typography, a document mark, interactive evidence
+  example, one-click rules run, linked steps, question context and brief preview.
+  Follow-up reviews fixed wrapping actions, a crowded phone toolbar and low
+  loading contrast. Ignored captures in `frontend/tests/artifacts/{before,pass1,final}`
+  include desktop and phone states. Inspected actual A4 rendering and extracted
+  text, including checked and unchecked tasks, edits and unapproved answer omission.
+- Backend 49/49, frontend units 12/12, Chrome integration 26/26 in 31.3 s.
+  Ruff, TypeScript, ESLint, production webpack build and Git whitespace passed.
+  Existing security checks covered isolated legacy routes, limits, consent,
+  sanitized failures, proxy policy, nonces, no-store and stateless review.
+  No dependency, telemetry or public API changes.
+- Playwright used one worker on local production Next.js and isolated FastAPI.
+  No page overflow at 320, 375, 390, 768, 820, 1024, 1440 or 1920 px.
+  Axe reported no violations in six states each at 1440×960 and 390×844.
+  Unthrottled Chrome first contentful paint for home, workspace and evaluation
+  was 76/80/80 ms desktop and 84/92/72 ms phone viewport, one navigation each,
+  reduced motion enabled. These local samples are not field measurements,
+  independent usability research or accessibility certification.
+
+## Historical verification
 
 ## Phase 4A · Security and privacy · 30 December 2026
 

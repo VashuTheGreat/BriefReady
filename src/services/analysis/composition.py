@@ -21,7 +21,7 @@ GAPS = {
     ),
     "general_software_or_internal_tool": (
         "User roles",
-        r"roles?|admins?|employees?|users?|staff|operators?",
+        r"roles?|admins?|managers?|employees?|users?|staff|operators?",
         "Who will use the tool and what must each role do?",
     ),
     "dashboard_and_data_product": (
@@ -36,7 +36,7 @@ GAPS = {
     ),
     "marketing_and_content_work": (
         "Target audience",
-        r"audience|targeting|readers?|customers?|subscribers?|aimed at|for (?:students|families|teens|parents|businesses|professionals|founders)",
+        r"audience|target(?:ing)?|readers?|customers?|subscribers?|aimed at|for (?:(?:new|young|local|working|first.time) )?(?:students|families|teens|parents|businesses|professionals|founders)",
         "Who should the campaign or content reach?",
     ),
     "business_or_operational_project": (
@@ -62,8 +62,36 @@ LABELS = {
 }
 
 
+HANDOFF = {
+    "website_and_web_application": ("site copy and images", "pages and forms"),
+    "mobile_application": (
+        "app content and test accounts",
+        "app flows on supported devices",
+    ),
+    "general_software_or_internal_tool": (
+        "sample records and access",
+        "user workflows",
+    ),
+    "dashboard_and_data_product": (
+        "source data and access",
+        "figures against the source data",
+    ),
+    "ui_ux_or_graphic_design": (
+        "brand assets and references",
+        "design files at the requested sizes",
+    ),
+    "marketing_and_content_work": (
+        "source material and brand guidance",
+        "copy for publication",
+    ),
+    "business_or_operational_project": ("project inputs", "operational handoff"),
+    "other": ("source materials", "final deliverables"),
+}
+
+
 def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
     missing = []
+    inputs, output = HANDOFF[category]
 
     def add(label, question, kind="other", priority="medium"):
         missing.append(
@@ -85,7 +113,15 @@ def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
     known = {r.category for r in rows}
     text = " ".join(r.statement for r in rows if r.scope_qualifier != "excluded")
     if not any(
-        r.category in {"functional", "integration"} and r.scope_qualifier == "required"
+        (
+            r.category in {"functional", "integration"}
+            or re.match(
+                r"^(?:please )?(?:rebuild|redesign|build|create|develop|design)\b",
+                r.statement,
+                re.IGNORECASE,
+            )
+        )
+        and r.scope_qualifier == "required"
         for r in rows
     ):
         add(
@@ -95,6 +131,10 @@ def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
             "high",
         )
     label, pattern, question = GAPS[category]
+    if category == "business_or_operational_project" and re.search(
+        r"\bwill approve\b", text, re.IGNORECASE
+    ):
+        question = "Who will coordinate the work before final approval?"
     if not re.search(rf"\b(?:{pattern})\b", text, re.IGNORECASE):
         add(
             label,
@@ -111,13 +151,13 @@ def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
     if "responsibility" not in known and category != "business_or_operational_project":
         add(
             "Responsibilities",
-            "Who will provide the inputs and review the work?",
+            f"Who will supply the {inputs}, and who will review the work?",
             "responsibility",
         )
     if not ACCEPTANCE.search(text):
         add(
             "Acceptance criteria",
-            "What must be true for you to accept the work?",
+            f"Which checks should we use to approve the {output}?",
             "constraint",
             "low",
         )
@@ -145,7 +185,13 @@ def questions(rows: list[Requirement], conflicts: list[Conflict]) -> list[Questi
                 if r.status == "missing" and r.category == "platform"
                 else ranks.get(r.category, 0)
             )
-            if r.scope_qualifier in {"conditional", "optional"}:
+            if r.scope_qualifier == "conditional":
+                rank = 2
+            elif (
+                r.scope_qualifier == "optional"
+                or r.category == "non_functional"
+                and r.status == "unclear"
+            ):
                 rank = 4
             grouped[rank, r.clarification_question].append(r.id)
     return [
@@ -180,7 +226,7 @@ def compose(category: str, rows: list[Requirement], asks: list[Question]):
             heading = destinations.get(r.category, "Confirmed scope")
         if r.statement.casefold() not in sections[heading]:
             sections[heading][r.statement.casefold()] = r.statement
-            if heading == "Confirmed scope":
+            if heading == "Confirmed scope" and r.checklist_eligible:
                 deliverables.append(r.id)
 
     def value(key):

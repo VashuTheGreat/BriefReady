@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
@@ -41,6 +41,30 @@ export function Workspace() {
   const { busy, error, setError, cancel, run } = useAnalysis();
   const editor = useRef<HTMLTextAreaElement>(null);
   const count = lengthOf(source);
+  const autoExample = query.get("run") === "1" ? initial : undefined;
+  const analyzeExample = run;
+  useEffect(() => {
+    if (!autoExample) return;
+    const task = window.setTimeout(() => {
+      window.history.replaceState(null, "", "/workspace");
+      void analyzeExample(
+        {
+          client_message: autoExample.source,
+          project_category: autoExample.category,
+          ai_consent: false,
+        },
+        openReview,
+      );
+    }, 0);
+    return () => window.clearTimeout(task);
+  }, [autoExample, analyzeExample]);
+  function openReview(result: Analysis) {
+    setSession(result);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() =>
+      document.getElementById("review-heading")?.focus(),
+    );
+  }
   function reset(edit = false) {
     if (
       session &&
@@ -86,13 +110,7 @@ export function Workspace() {
         project_category: category,
         ai_consent: consent,
       },
-      (result) => {
-        setSession(result);
-        window.scrollTo(0, 0);
-        requestAnimationFrame(() =>
-          document.getElementById("review-heading")?.focus(),
-        );
-      },
+      openReview,
     );
   }
   if (session)
@@ -131,14 +149,18 @@ export function Workspace() {
     <>
       <div className="work-title">
         <div>
-          <h1>Workspace</h1>
-          <p>Start with a client message or explore a sample brief.</p>
+          <div className="kicker">Workspace</div>
+          <h1>Start a project brief</h1>
+          <p>
+            Paste the original message. Keep the wording and line breaks intact.
+          </p>
         </div>
       </div>
       <Steps step="Request" />
       <div className="start-grid">
         <form
-          className="panel padded"
+          className="panel padded request-sheet"
+          aria-busy={busy}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
@@ -192,7 +214,7 @@ export function Workspace() {
             <textarea
               ref={editor}
               id="request"
-              rows={8}
+              rows={7}
               value={source}
               aria-invalid={!!error || count > limit}
               aria-describedby="count warning"
@@ -204,7 +226,7 @@ export function Workspace() {
               }}
             />
             {error && (
-              <p role="alert" className="text-destructive text-sm">
+              <p role="alert" className="text-destructive text-sm input-error">
                 {error}
               </p>
             )}
@@ -212,7 +234,7 @@ export function Workspace() {
               <ShieldCheck size={16} />
               Leave out passwords, private names and confidential details.
             </p>
-            <label className="flex items-start gap-3 my-6 text-sm cursor-pointer">
+            <label className="consent flex items-start gap-3 my-6 text-sm cursor-pointer">
               <Checkbox
                 checked={consent}
                 onCheckedChange={(v) => setConsent(v === true)}
@@ -227,11 +249,16 @@ export function Workspace() {
                 </span>
               </span>
             </label>
-            <Button size="lg" className="w-full" disabled={busy} type="submit">
+            <Button
+              size="lg"
+              className="w-full disabled:opacity-100"
+              disabled={busy}
+              type="submit"
+            >
               {busy ? (
                 <>
                   <LoaderCircle className="animate-spin" />
-                  Analyzing…
+                  <span role="status">Analyzing request…</span>
                 </>
               ) : (
                 <>
@@ -245,7 +272,7 @@ export function Workspace() {
           </fieldset>
           {busy && (
             <Button
-              className="mt-2"
+              className="mt-2 w-full"
               variant="outline"
               type="button"
               onClick={cancel}
@@ -293,11 +320,10 @@ export function Workspace() {
             })}
           </div>
           <div className="note">
-            <strong>Before you share</strong>
+            <strong>Keep your work</strong>
             <p>
-              Check each finding against the source. Ask the client about open
-              decisions and approve answers before adding them to the brief.
-              Copy your work before leaving this page.
+              Your review lasts for this page only. Copy the final brief or save
+              a PDF before leaving.
             </p>
           </div>
         </aside>

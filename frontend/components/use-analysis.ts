@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { analyze, AnalysisError } from "@/lib/api";
 import type { AnalysisRequest, Analysis } from "@/lib/contract";
 
@@ -24,7 +24,7 @@ export function useAnalysis() {
     setBusy(false);
     setError("Stopped waiting for analysis. You can retry.");
   }
-  async function run(
+  const run = useCallback(async function run(
     request: AnalysisRequest,
     done: (result: Analysis) => void,
   ) {
@@ -49,6 +49,6 @@ export function useAnalysis() {
         setBusy(false);
       }
     }
-  }
+  }, []);
   return { busy, error, setError, cancel, run };
 }

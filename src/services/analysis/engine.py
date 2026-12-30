@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import logfire
 from langsmith import tracing_context
+from pydantic import ValidationError
 
 from api.schemas.analysis import CanonicalAnalysisRequest
 from api.schemas.canonical import CanonicalAnalysisResponse
@@ -15,7 +16,7 @@ from src.config.settings import get_settings
 
 from .composition import compose, gaps, questions
 from .conflicts import detect
-from .evidence import review_candidates, validate
+from .evidence import ReviewRejected, review_candidates, validate
 from .rules import INSTRUCTION, extract, project_category
 
 TIMEOUT_SECONDS = 10
@@ -69,13 +70,45 @@ async def analyze(request: CanonicalAnalysisRequest) -> CanonicalAnalysisRespons
                 "AI assistance was unavailable or skipped. Local rules were used."
             )
         else:
+            stage = "provider"
             try:
                 raw = await model_candidates(source, category)
+                stage = "mapping"
                 rows = review_candidates(source, rows, raw)
                 mode = "ai_assisted"
-            except Exception:  # noqa: BLE001 - Any provider or graph failure must preserve local results.
+            except Exception as exc:  # noqa: BLE001
+                if isinstance(exc, ReviewRejected):
+                    code = (
+                        str(exc)
+                        if str(exc)
+                        in {
+                            "quote_missing",
+                            "quote_ambiguous",
+                            "gap_unnamed",
+                            "empty_candidates",
+                            "claim_rewritten",
+                            "duplicate_status",
+                            "invalid_offsets",
+                            "empty_clause",
+                            "clause_mismatch",
+                            "scope_mismatch",
+                            "partial_clause",
+                        }
+                        else "review_error"
+                    )
+                elif isinstance(exc, TimeoutError):
+                    code = "timeout"
+                elif (
+                    isinstance(exc, (ValidationError, ValueError))
+                    and stage == "provider"
+                ):
+                    code = "candidate_schema"
+                elif getattr(exc, "status_code", None) == 429:
+                    code = "provider_limit"
+                else:
+                    code = stage + "_error"
                 warnings.append(
-                    "AI assistance failed or returned unsupported evidence. Local rules were used."
+                    f"AI review unavailable. Local rules were used ({code})."
                 )
     rows.extend(gaps(category, rows))
     asks = questions(rows, conflicts)

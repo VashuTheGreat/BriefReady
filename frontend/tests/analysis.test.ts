@@ -124,3 +124,25 @@ test("Review separates human choices, constraints, questions and exclusions", ()
   assert.match(draft, /Conditional scope\n- Extra pages/);
   assert.match(draft, /Client questions\nWhich format/);
 });
+
+test("Source constraints cannot enter the automatic deliverables checklist", () => {
+  for (const category of [
+    "constraint",
+    "non_functional",
+    "responsibility",
+    "budget",
+    "timeline",
+    "platform",
+    "other",
+  ] as const) {
+    const data = structuredClone(cafe);
+    const row = data.requirements[0];
+    row.category = category;
+    assert.equal(eligible(row), false);
+    assert.throws(() => responseSchema.parse(data));
+    assert.equal(
+      eligible(decision(row.id, "Approved task", "required", row)),
+      true,
+    );
+  }
+});

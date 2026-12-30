@@ -92,13 +92,24 @@ export function DecisionEditor({
         }}
       >
         <h2 id="decision-title">
-          {item ? "Review requirement" : "Add requirement"}
+          {initialText
+            ? "Approve client answer"
+            : linked
+              ? "Resolve conflict"
+              : item
+                ? "Review requirement"
+                : "Add requirement"}
         </h2>
-        {item && <p className="mt-2 text-sm">{item.statement}</p>}
+        {item && !linked && <p className="mt-2 text-sm">{item.statement}</p>}
         {linked && (
           <p className="note">
-            This replaces the linked items with one human decision.{" "}
-            {linked.join(" · ")}
+            Confirm one decision to replace these items. The original evidence
+            stays available.
+            {linked.map((line, i) => (
+              <strong className="block mt-2" key={i}>
+                {line}
+              </strong>
+            ))}
           </p>
         )}
         <label className="field mt-5">

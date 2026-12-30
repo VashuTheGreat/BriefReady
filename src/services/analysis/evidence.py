@@ -45,29 +45,60 @@ def validate(
     return item.scope_qualifier == "excluded" or not VAGUE.search(quote)
 
 
+class ReviewRejected(ValueError):
+    """Fixed review codes only. Never include provider text."""
+
+
 def review_candidates(
     source: str, rows: list[Requirement], raw: Requirements
 ) -> list[Requirement]:
     """AI may flag doubt in a grounded clause. It cannot add mandatory scope."""
     mapped, warnings = map_candidates(source, raw)
-    if warnings or not (raw.confirmed or raw.uncertain):
-        raise ValueError("No reliable model anchors")
-    # A claim that differs from its evidence cannot be substituted for the quote.
-    if any(item.requirement.strip() != item.evidence.strip() for item in raw.confirmed):
-        raise ValueError("Non-extractive claim")
+    if warnings:
+        raise ReviewRejected(warnings[0])
+    if not (raw.confirmed or raw.uncertain):
+        raise ReviewRejected("empty_candidates")
+    if any(item.requirement != item.evidence for item in raw.confirmed):
+        raise ReviewRejected("claim_rewritten")
     flagged = {item.phrase for item in raw.uncertain}
+    if flagged.intersection(item.evidence for item in raw.confirmed):
+        raise ReviewRejected("duplicate_status")
     reviewed = {r.id: r for r in rows}
+    decisions = {}
     for suggestion in mapped:
         if suggestion.provenance == "gap":
-            continue  # Only category rules can establish a missing decision.
-        parent = next((r for r in rows if validate(source, suggestion, r)), None)
+            continue
+        quote = suggestion.source_quote
+        start, end = suggestion.start_offset, suggestion.end_offset
+        if not (0 <= start < end <= len(source)) or source[start:end] != quote:
+            raise ReviewRejected("invalid_offsets")
+        # Local clause boundaries omit terminal punctuation. Verify the full
+        # provider span first, then compare only its literal clause interior.
+        interior = quote.strip(" \t").rstrip(".!").rstrip()
+        if not interior:
+            raise ReviewRejected("empty_clause")
+        left = start + quote.index(interior)
+        candidate = suggestion.model_copy(
+            update={
+                "statement": interior,
+                "source_quote": interior,
+                "start_offset": left,
+                "end_offset": left + len(interior),
+            }
+        )
+        parent = next((r for r in rows if validate(source, candidate, r)), None)
         if parent is None:
-            raise ValueError("Unsupported evidence")
-        if suggestion.source_quote not in flagged:
+            raise ReviewRejected("clause_mismatch")
+        uncertain = quote in flagged
+        if decisions.setdefault(parent.id, uncertain) != uncertain:
+            raise ReviewRejected("duplicate_status")
+        if not uncertain:
             if parent.status != "confirmed" or parent.scope_qualifier != qualifier(
-                suggestion.statement
+                interior
             ):
-                raise ValueError("Incompatible scope")
+                raise ReviewRejected("scope_mismatch")
+            if interior != parent.statement:
+                raise ReviewRejected("partial_clause")
             continue
         if parent.status == "confirmed" and parent.scope_qualifier == "required":
             # Keep the full governing clause to avoid losing a modifier or negation.

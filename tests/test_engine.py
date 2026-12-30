@@ -136,6 +136,77 @@ class RulesTests(unittest.TestCase):
         )
         self.assertNotIn("modern", r.project_summary.description)
 
+    def test_subjective_preferences_never_create_tasks(self):
+        for text in (
+            "Make the voice friendly.",
+            "Add a friendly tone to emails.",
+            "Make the website feel welcoming.",
+            "The app should look sophisticated.",
+            "The logo must be distinctive.",
+            "We want a polished look for the dashboard.",
+            "The portal must handle many users.",
+            "Keep the layout understated.",
+            "The website should be modern and easy to use.",
+        ):
+            with self.subTest(text=text):
+                result = run(text)
+                self.assertFalse(checklist(result))
+                source = [r for r in result.requirements if r.provenance == "source"]
+                self.assertTrue(source)
+                for row in source:
+                    self.assertEqual(row.status, "unclear")
+                    self.assertEqual(
+                        text[row.start_offset : row.end_offset], row.source_quote
+                    )
+
+    def test_distinguish_requested_object_from_quality(self):
+        for message, expected in [
+            ("Create a modern website.", ["website"]),
+            ("Build a website with a welcoming tone.", ["Build a website"]),
+            ("Write a newsletter. Make the tone warm.", ["Write a newsletter"]),
+            ("Build a dashboard. Use a blue palette.", ["Build a dashboard"]),
+            ("Build a website. The client will provide images.", ["Build a website"]),
+        ]:
+            with self.subTest(message=message):
+                self.assertEqual(checklist(run(message)), expected)
+
+    def test_compound_deliverables_have_individual_spans(self):
+        for message, expected in [
+            (
+                "Our museum needs a bilingual website with a searchable archive.",
+                ["Our museum needs a bilingual website", "a searchable archive"],
+            ),
+            (
+                "Create a website with a photo gallery and an event calendar.",
+                ["Create a website", "a photo gallery", "an event calendar"],
+            ),
+        ]:
+            with self.subTest(message=message):
+                result = run(message)
+                self.assertEqual(checklist(result), expected)
+                for row in result.requirements:
+                    if row.id in result.deliverables_checklist:
+                        self.assertEqual(
+                            message[row.start_offset : row.end_offset], row.statement
+                        )
+        for message in [
+            "Do not include a website with an archive.",
+            "Build a website with a directory if approved.",
+            "A website with a gallery is optional.",
+        ]:
+            self.assertFalse(checklist(run(message)))
+
+    def test_checklist_rejects_source_constraints(self):
+        from pydantic import ValidationError
+
+        result = run("Build a website. Use WordPress.")
+        constraint = next(r for r in result.requirements if r.category == "constraint")
+        self.assertEqual(constraint.status, "confirmed")
+        payload = result.model_dump()
+        payload["deliverables_checklist"].append(constraint.id)
+        with self.assertRaises(ValidationError):
+            CanonicalAnalysisResponse.model_validate(payload)
+
     def test_conflicts(self):
         for message in [
             "Deliver within 7 days. The deadline is 30 days.",
@@ -422,3 +493,76 @@ class EndpointTests(unittest.IsolatedAsyncioTestCase):
             r = await self.post("Design a logo.", ai_consent=True)
             self.assertEqual(r.processing_mode, "rules_fallback")
             self.assertEqual(checklist(r), ["Design a logo"])
+
+    async def test_terminal_punctuation_and_duplicate_anchor(self):
+        entry = {
+            "title": "Website",
+            "requirement": "Build a website.",
+            "evidence": "Build a website.",
+        }
+        result = await self.graph({"confirmed": [entry, entry]}, "openai/gpt-oss-120b")
+        self.assertEqual(result.processing_mode, "ai_assisted")
+        self.assertEqual(checklist(result), ["Build a website", "Add a gallery"])
+
+    async def test_review_codes(self):
+        def confirmed(quote, claim=None):
+            return {
+                "confirmed": [
+                    {"title": "Test", "requirement": claim or quote, "evidence": quote}
+                ]
+            }
+
+        for payload, code in [
+            ({}, "empty_candidates"),
+            ({"confirmed": [{"unexpected": "PRIVATE_DETAIL"}]}, "candidate_schema"),
+            (confirmed("PRIVATE_DETAIL"), "quote_missing"),
+            (confirmed("website", "PRIVATE_DETAIL"), "claim_rewritten"),
+            (confirmed("website"), "partial_clause"),
+            (confirmed("website. Add"), "clause_mismatch"),
+            (
+                confirmed("Build a website")
+                | {"uncertain": [{"phrase": "website", "reason": "PRIVATE_DETAIL"}]},
+                "duplicate_status",
+            ),
+            (RuntimeError("PRIVATE_DETAIL"), "provider_error"),
+            (TimeoutError("PRIVATE_DETAIL"), "timeout"),
+        ]:
+            with self.subTest(code=code):
+                result = await self.graph(payload)
+                self.assertEqual(result.processing_mode, "rules_fallback")
+                self.assertIn("(" + code + ")", result.warnings[-1])
+                self.assertNotIn("PRIVATE_DETAIL", result.model_dump_json())
+                self.assertEqual(
+                    checklist(result), ["Build a website", "Add a gallery"]
+                )
+
+    async def test_unicode_scope_and_ambiguous_quotes(self):
+        from src.agents.models.structure.analyser import Requirements
+
+        for source, quote, code in [
+            ("Café 東京. Add a gallery.", "Add a gallery.", None),
+            ("No checkout.", "checkout", "scope_mismatch"),
+            ("Add search. Add search.", "Add search", "quote_ambiguous"),
+            ("Add chat if approved.", "Add chat", "scope_mismatch"),
+        ]:
+            raw = Requirements(
+                confirmed=[
+                    {
+                        "id": "x",
+                        "title": "test",
+                        "requirement": quote,
+                        "evidence": quote,
+                    }
+                ]
+            )
+            with patch.object(engine, "model_candidates", return_value=raw):
+                result = await self.post(source, ai_consent=True)
+            if code:
+                self.assertEqual(result.processing_mode, "rules_fallback")
+                self.assertIn(code, result.warnings[-1])
+            else:
+                self.assertEqual(result.processing_mode, "ai_assisted")
+                row = next(
+                    r for r in result.requirements if r.statement == "Add a gallery"
+                )
+                self.assertEqual(row.start_offset, source.index("Add"))

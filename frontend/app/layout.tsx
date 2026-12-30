@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/geist/index.css";
+import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
 import { Header } from "@/components/header";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
     template: "%s · BriefReady",
   },
   description:
-    "Review client requests, check the evidence and build a project brief.",
+    "Turn client requests into editable project briefs. Verify source quotes, resolve scope questions and export a reviewed document.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

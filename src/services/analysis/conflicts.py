@@ -21,7 +21,7 @@ PLATFORMS = r"android|ios|windows|macos|linux|web|mobile"
 MILESTONE = r"prototype|mockup|wireframes?|draft|beta|alpha|design|testing|review|launch|final|phase \d+|milestone \d+"
 SUBJECT = r"website|mobile app|android app|ios app|logo|campaign|brochure|dashboard|backend|frontend"
 QUANTITY = re.compile(
-    r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]+(?:(landing|product|home|mobile|desktop|social) )?(pages?|screens?|posts?|videos?|logos?|emails?|reports?|articles?|designs?)\b"
+    r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]+(?:(landing|product|home|mobile|desktop|social) )?(pages?|screens?|posters?|flyers?|brochures?|posts?|videos?|logos?|emails?|reports?|articles?|designs?)\b"
 )
 NUMBERS = [
     "zero",
@@ -160,6 +160,10 @@ def detect(rows: list[Requirement]) -> list[Conflict]:
                     only
                     and not excluded
                     and platform != target
+                    and not (
+                        {platform, target} <= {"mobile", "ios", "android"}
+                        and "mobile" in {platform, target}
+                    )
                     and target not in row.statement.casefold()
                 )
             ):

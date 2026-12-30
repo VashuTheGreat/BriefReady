@@ -1,0 +1,343 @@
+{
+  "date": "2026-12-30",
+  "version": "1.0",
+  "rules": {
+    "n": 20,
+    "modes": {
+      "rules": 20
+    },
+    "counts": {
+      "expected": 79,
+      "predicted": 80,
+      "gaps": 39,
+      "questions": 87,
+      "checklist": 28,
+      "conflicts": 6,
+      "quotes": 80,
+      "offsets": 80,
+      "confirmed": 56,
+      "aligned": 79,
+      "scope": 78,
+      "tp": 78,
+      "covered": 39,
+      "relevant": 53,
+      "flagged": 6,
+      "detected": 6,
+      "manual": 1,
+      "unmatched_confirmed": 0,
+      "unsupported": 0,
+      "invalid": 0
+    },
+    "percent": {
+      "precision": 97.5,
+      "recall": 98.73,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.75,
+      "unsupported_rate": 0.0,
+      "qualifier": 98.73,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "relevance": 60.92,
+      "f1": 98.11
+    },
+    "median_ms": 1.14,
+    "p95_ms": 1.877
+  },
+  "planned": [
+    1,
+    4,
+    7,
+    9,
+    12,
+    14,
+    16,
+    19
+  ],
+  "attempted": [
+    1,
+    4,
+    7,
+    9,
+    12,
+    14
+  ],
+  "paired": {
+    "n": 6,
+    "modes": {
+      "rules": 6
+    },
+    "counts": {
+      "expected": 24,
+      "predicted": 25,
+      "gaps": 12,
+      "questions": 22,
+      "checklist": 11,
+      "conflicts": 0,
+      "quotes": 25,
+      "offsets": 25,
+      "confirmed": 21,
+      "aligned": 24,
+      "scope": 23,
+      "tp": 23,
+      "covered": 12,
+      "relevant": 13,
+      "manual": 1,
+      "unmatched_confirmed": 0,
+      "unsupported": 0,
+      "invalid": 0
+    },
+    "percent": {
+      "precision": 92.0,
+      "recall": 95.83,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 96.0,
+      "unsupported_rate": 0.0,
+      "qualifier": 95.83,
+      "conflict_precision": null,
+      "conflict_recall": null,
+      "missing": 100.0,
+      "relevance": 59.09,
+      "f1": 93.88
+    },
+    "median_ms": 1.36,
+    "p95_ms": 35.119
+  },
+  "optIn": {
+    "n": 6,
+    "modes": {
+      "rules_fallback": 6
+    },
+    "counts": {
+      "expected": 24,
+      "predicted": 25,
+      "gaps": 12,
+      "questions": 22,
+      "checklist": 11,
+      "conflicts": 0,
+      "quotes": 25,
+      "offsets": 25,
+      "confirmed": 21,
+      "aligned": 24,
+      "scope": 23,
+      "tp": 23,
+      "covered": 12,
+      "relevant": 13,
+      "manual": 1,
+      "unmatched_confirmed": 0,
+      "unsupported": 0,
+      "invalid": 0
+    },
+    "percent": {
+      "precision": 92.0,
+      "recall": 95.83,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 96.0,
+      "unsupported_rate": 0.0,
+      "qualifier": 95.83,
+      "conflict_precision": null,
+      "conflict_recall": null,
+      "missing": 100.0,
+      "relevance": 59.09,
+      "f1": 93.88
+    },
+    "median_ms": 1787.22,
+    "p95_ms": 2526.049
+  },
+  "failures": [
+    {
+      "type": "RateLimitError",
+      "status": 429
+    }
+  ],
+  "model": "openai/gpt-oss-120b",
+  "development": {
+    "version": "1.0",
+    "date": "2026-12-30",
+    "n": 20,
+    "modes": {
+      "rules": 20
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 0,
+      "expected": 79,
+      "predicted": 80,
+      "gaps": 39,
+      "questions": 84,
+      "checklist": 28,
+      "conflicts": 6,
+      "quotes": 80,
+      "offsets": 80,
+      "confirmed": 57,
+      "aligned": 79,
+      "scope": 79,
+      "tp": 79,
+      "covered": 39,
+      "relevant": 55,
+      "flagged": 6,
+      "detected": 6,
+      "manual": 1
+    },
+    "percent": {
+      "precision": 98.75,
+      "recall": 100.0,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.75,
+      "unsupported_rate": 0.0,
+      "qualifier": 100.0,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "relevance": 65.48,
+      "f1": 99.37
+    },
+    "median_ms": 1.15,
+    "p95_ms": 2.148
+  },
+  "holdout": {
+    "version": "holdout-1",
+    "date": "2026-12-30",
+    "n": 12,
+    "modes": {
+      "rules": 12
+    },
+    "counts": {
+      "invalid": 2,
+      "unsupported": 1,
+      "unmatched_confirmed": 2,
+      "expected": 57,
+      "predicted": 57,
+      "gaps": 24,
+      "questions": 55,
+      "checklist": 18,
+      "conflicts": 2,
+      "quotes": 57,
+      "offsets": 57,
+      "confirmed": 38,
+      "aligned": 55,
+      "scope": 45,
+      "manual": 2,
+      "tp": 45,
+      "covered": 24,
+      "relevant": 29,
+      "flagged": 2,
+      "detected": 2
+    },
+    "percent": {
+      "precision": 78.95,
+      "recall": 78.95,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 96.49,
+      "unsupported_rate": 2.63,
+      "qualifier": 81.82,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "relevance": 52.73,
+      "f1": 78.95
+    },
+    "median_ms": 1.38,
+    "p95_ms": 35.837
+  },
+  "postCorrection": {
+    "version": "holdout-1",
+    "date": "2026-12-30",
+    "previously_inspected": true,
+    "n": 12,
+    "modes": {
+      "rules": 12
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 1,
+      "expected": 57,
+      "predicted": 58,
+      "gaps": 24,
+      "questions": 56,
+      "checklist": 18,
+      "conflicts": 2,
+      "quotes": 58,
+      "offsets": 58,
+      "confirmed": 38,
+      "aligned": 57,
+      "scope": 48,
+      "tp": 48,
+      "covered": 24,
+      "relevant": 30,
+      "manual": 1,
+      "flagged": 2,
+      "detected": 2
+    },
+    "percent": {
+      "precision": 82.76,
+      "recall": 84.21,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.28,
+      "unsupported_rate": 0.0,
+      "qualifier": 84.21,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "relevance": 53.57,
+      "f1": 83.48
+    },
+    "median_ms": 1.27,
+    "p95_ms": 34.549
+  },
+  "developmentPostCorrection": {
+    "version": "1.0",
+    "date": "2026-12-30",
+    "previously_inspected": true,
+    "n": 20,
+    "modes": {
+      "rules": 20
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 0,
+      "expected": 79,
+      "predicted": 80,
+      "gaps": 39,
+      "questions": 84,
+      "checklist": 28,
+      "conflicts": 6,
+      "quotes": 80,
+      "offsets": 80,
+      "confirmed": 57,
+      "aligned": 79,
+      "scope": 79,
+      "tp": 79,
+      "covered": 39,
+      "relevant": 55,
+      "flagged": 6,
+      "detected": 6,
+      "manual": 1
+    },
+    "percent": {
+      "precision": 98.75,
+      "recall": 100.0,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.75,
+      "unsupported_rate": 0.0,
+      "qualifier": 100.0,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "relevance": 65.48,
+      "f1": 99.37
+    },
+    "median_ms": 1.18,
+    "p95_ms": 2.069
+  }
+}

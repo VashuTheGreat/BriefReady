@@ -1,4 +1,4 @@
-# BriefReady — Evaluation & User Research Plan
+# BriefReady — Evaluation and user research
 
 The agreed Round 2 validation strategy combines **both quantitative AI evaluation and manual professional interviews**. We must **not** rely solely on an LLM grading its own output, and we must **never** report targets or planned work as achieved results.
 
@@ -8,10 +8,10 @@ The agreed Round 2 validation strategy combines **both quantitative AI evaluatio
 
 | Measure | Target or method | Actual status |
 |---|---|---|
-| Unsupported confirmed requirements | Aim for zero on the labelled set | Unmeasured |
-| Explicit requirement recall | Original target ≥80% | Unmeasured |
-| Exact quotations and offsets | Verify every source-backed confirmed and unclear item | Unmeasured |
-| Labelled requests | 12–20 across all eight categories | Pending |
+| Unsupported confirmed requirements | Aim for zero on the labelled set | Development 0/57, first holdout 1/38, inspected rerun 0/38 with one unaligned |
+| Explicit requirement recall | Original target ≥80% | Development 79/79, first holdout 45/57 (78.95%), inspected rerun 48/57 (84.21%) |
+| Exact quotations and offsets | Verify every source-backed confirmed and unclear item | Development 80/80, first holdout 57/57, inspected rerun 58/58. Aligned 79/80, 55/57 and 57/58 respectively |
+| Labelled requests | 12–20 across all eight categories | 20 development and 12 separate holdout requests, all eight categories |
 | Professional interviews | 5–8 consenting participants where feasible | No findings recorded |
 | Brief preparation time | Compare manual and assisted completion times | Unmeasured |
 
@@ -62,7 +62,151 @@ marketing, business operations and other projects distinct.
 
 **Reproducibility rule:** Define the scoring rubric before running evaluation, and record the **dataset version**, **run date**, **model/config**, and **anonymized evaluation outputs**. Report counts and denominators. Mark undefined rates as unavailable.
 
-### 2.3 Independent Human Review
+### 2.3 Development benchmark · 30 December 2026
+
+The [v1.0 dataset](../evals/dataset.py) contains 20 project-team-authored
+synthetic messages with labels defined before scoring. The same cases informed
+rule changes. The following table preserves the original Phase 4B results.
+Section 2.4 reports the later evaluation. Independent human grading is pending.
+
+From the repository root, run `.venv/bin/python -m evals.run --paired`
+for local rules and the saved comparison cohort. Use `--verbose` separately
+to inspect synthetic mismatches. The [runner](../evals/run.py) posts to
+FastAPI via ASGI, validates each response and reports micro-averages.
+Compare current counts with the developmentPostCorrection field in the [published aggregates](../evals/results.json).
+The rules, paired and optIn fields preserve the original run. Replaying the
+six cases on updated rules is not a new matched live comparison.
+Only an explicitly authorized `--live` run may contact Groq. It uses the
+existing server settings and stops on provider failure. No live rerun is
+needed to reproduce the deterministic scores.
+
+| Check | Rule and measured outcome |
+|---|---|
+| Match | Process shortest source quotes first. A valid slice must contain exactly one labelled code-point anchor at its annotated occurrence. Each label can be used once. Duplicate, invalid, ambiguous or unmatched findings earn no credit and go to manual review. Require matching status and scope plus a verbatim statement. This conservative proxy can penalize valid paraphrases and miss nuance outside the anchor. |
+| Explicit extraction | Includes exclusions and unresolved statements, excludes inferred gaps. Precision 78/80 (97.50%), recall 78/79 (98.73%), F1 156/159 (98.11%). |
+| Evidence | 80/80 quotes occur verbatim, 80/80 equal the original Unicode slice with exclusive end, 79/80 align to an annotated occurrence. |
+| Scope and support | 78/79 aligned items have the correct qualifier. Among 56 confirmations, zero aligned claims violated the match rule (0%) and zero were unaligned. Report unaligned confirmations separately until adjudicated. |
+| Conflicts | Compare unordered pairs of aligned IDs once per labelled pair. Precision 6/6 flagged pairs and recall 6/6 expected pairs. Undefined if denominator is zero. |
+| Gaps | 39/39 expected topics appeared in missing rows under the runner's topic patterns. Extra gaps are not scored. |
+| Mandatory entries | 0/28 invalid. Each must link to a correct confirmed, required label. |
+| Question relevance | Score one if the question ends in a question mark and links to a labelled missing topic or aligned unresolved fact, zero otherwise. 53/87 (60.92%). The other 34 need human judgement for usefulness. |
+| Timing and fallback | One sequential pass, wall time from POST through response including server validation, excluding sleep and local scoring. Median and nearest-rank p95 were 1.14 and 1.877 ms. All 20 used rules, zero fallbacks. Includes cold start, excludes browser and hosting latency. |
+
+The first pass recovered 67/79 labels. It missed competing poster quantities
+and flagged generic mobile scope against iOS-only support. Changes addressed
+quantity, platform, imperative action and responsibility handling. Case 14
+still treated “Target local students” as unclear. Its campaign heading was
+the one unaligned finding. No manual credit was added.
+
+**Matched opt-in run.** Cases 1, 4, 7, 9, 12, 14, 16 and 19 were selected
+in advance. With Groq `openai/gpt-oss-120b` and the 10-second engine timeout,
+five structured outputs failed review. Individual rejection reasons were not
+recorded. HTTP 429 on case 14 ended testing. All six API requests completed
+in rules fallback (6/6), zero in AI-assisted mode. Cases 16 and 19 were skipped.
+
+| Same first six cases | Precision | Recall | F1 | Median ms | p95 ms |
+|---|---|---|---|---|---|
+| Local rules | 23/25 | 23/24 | 93.88% | 1.36 | 35.119 |
+| Opt-in with fallback | 23/25 | 23/24 | 93.88% | 1787.22 | 2526.049 |
+
+Provider wait is included. Accepted AI accuracy is unavailable. Neither cohort
+contained labelled conflict pairs. No participant outcomes follow from these tests.
+
+### 2.4 Phase 4E reliability check · 30 December 2026
+
+The new [holdout](../evals/holdout.py) covers all eight categories. Its 12
+synthetic messages and 57 labels were authored by the project team and frozen
+before the first rules run. The table preserves that first run. The team
+later used two failures to change the engine. The current runner measures
+regression on previously inspected cases. The scoring function is unchanged.
+
+| Measure | Updated development (20) | First holdout (12) |
+|---|---|---|
+| Precision | 79/80 (98.75%) | 45/57 (78.95%) |
+| Recall | 79/79 (100%) | 45/57 (78.95%) |
+| F1 | 99.37% | 78.95% |
+| Verbatim quotes and valid slices | 80/80 each | 57/57 each |
+| Aligned occurrence | 79/80 | 55/57 |
+| Correct qualifier | 79/79 | 45/55 |
+| Unsupported confirmations | 0/57 | 1/38 (2.63%), two more unaligned |
+| Invalid mandatory entries | 0/28 | 2/18 |
+| Conflict precision and recall | 6/6 each | 2/2 each |
+| Critical gaps | 39/39 | 24/24 |
+| Question relevance | 55/84 (65.48%) | 29/55 (52.73%) |
+| Median / p95 in ms | 1.15 / 2.148 | 1.38 / 35.837 |
+
+Holdout recall fell short of 80%. Case 7 confirmed subjective tone as a task.
+Case 1 combined two anchors in one mandatory entry. Case 3 also extracted
+a platform already covered by an app requirement. The latter two confirmations
+were unaligned and received no credit. Exact quoting alone does not establish
+scope correctness. Some unfamiliar imperatives remained unresolved.
+
+#### Review of all 34 original uncredited questions
+
+IDs below are one-based development cases. These are internal judgements,
+separate from automated scores. No exact duplicate prompts were found.
+
+| Classification | Cases and topics | Count |
+|---|---|---|
+| Relevant omissions outside the critical labels | Budget 7, 10, 13. Schedule 11. Site structure 3. | 5 |
+| Reasonable but generic requests for input ownership | 2, 3, 4, 6, 7, 9, 10, 11, 13, 19, 20 | 11 |
+| Generic sign-off prompts | 1, 4, 5, 6, 11, 14, 15, 16, 17, 18 | 10 |
+| Already or partly answered | Rebuild scope 2, manager duties 8, explicit audience 14 and 15, client approval 17 | 5 |
+| Low-priority general outcome despite concrete deliverables | 19, 20 | 2 |
+| Irrelevant title question | 14 | 1 |
+
+Ownership and sign-off prompts now use project-specific inputs and checks.
+An explicit role, stated audience or rebuild instruction can suppress redundant
+questions. Coordination is separated from an already named approver. Likely
+titles remain visible for review. Conditions, optional work and unclear costs
+receive distinct prompts. Higher priority goes to concrete decisions before
+generic follow-ups, with a maximum of five. The unchanged rubric still gives
+no credit to 29 current development questions. It cannot measure user preference.
+
+#### AI review diagnostic limits
+
+Five historical structured results failed after candidate generation. No
+per-candidate causes were retained. Mocked graph responses reproduced a
+terminal punctuation boundary mismatch and contradictory status suggestions.
+The private schema now requests identical literal claim and evidence strings.
+Review checks full raw source slices before comparing clause boundaries.
+Duplicate conflicting statuses, partial confirmations and unsupported quotes
+fall back. No live requests were made in Phase 4E. Accepted AI accuracy
+remains unavailable.
+
+### 2.5 Release correction · Previously inspected cases
+
+The original `holdout` and `development` aggregates are preserved in
+[results.json](../evals/results.json). The same frozen labels and scorer
+were used for `postCorrection` and `developmentPostCorrection`. Run
+`.venv/bin/python -m evals.run --holdout` for the inspected rules-only
+regression. These cases were used to correct the engine and cannot
+independently validate the revised rules.
+
+| Measure | First holdout | Post-correction on the same 12 requests |
+|---|---|---|
+| Unsupported confirmations | 1/38, two unaligned | 0/38, one unaligned |
+| Invalid mandatory checklist entries | 2/18 | 0/18 |
+| Precision | 45/57 (78.95%) | 48/58 (82.76%) |
+| Recall | 45/57 (78.95%) | 48/57 (84.21%) |
+| F1 | 78.95% | 83.48% |
+| Exact quotations and slices | 57/57 each | 58/58 each |
+| Labelled occurrence | 55/57 | 57/58 |
+| Qualifier accuracy | 45/55 | 48/57 |
+| Conflict precision and recall | 2/2 each | 2/2 each |
+| Critical gaps | 24/24 | 24/24 |
+| Question relevance | 29/55 | 30/56 |
+
+The museum request explicitly required a bilingual website and searchable
+archive. The original combined span covered both anchors and failed the
+one-to-one checklist test. Both now retain separate source spans. The tone
+instruction in case 7 now leaves “friendly” open for clarification. The extra
+platform finding in case 3 is still unaligned and excluded from the checklist.
+Zero flagged confirmations does not establish that every confirmation is
+correct. The 20 development cases reproduced the earlier Phase 4E counts
+and rates. No live provider request was used for this correction.
+
+### 2.6 Independent Human Review
 
 Where feasible, **two reviewers** independently evaluate a selected subset on:
 
@@ -143,3 +287,72 @@ If timing is infeasible, state why and make no time-saving claim.
 - Local design/development groups
 - College alumni & startup communities
 - Freelance designers and developers
+
+## 4. Short usability study · Ready to share
+
+**Status:** No participants or results supplied. This 5–8 minute task study is
+separate from the longer discovery interview above. Recruit 5–8 volunteers from
+freelancers, designers, developers, students with project experience and small
+teams. Use a fresh workspace, rules only, with the synthetic text below.
+
+### Invitation and consent · 30 seconds
+
+> Would you like to try two short project briefing tasks? We are testing the
+> product. Participation is voluntary. You can skip a question or stop at any
+> time. Use the supplied fictional messages only. We record anonymous timings,
+> completion, ratings and paraphrased comments. No names, recordings or private
+> project data are needed. Results may appear in aggregate in our hackathon
+> submission. Do you agree to participate?
+
+Proceed only after an explicit yes. Record consent separately from the answer
+sheet. Discard the session on withdrawal. Use random study IDs. Keep completed
+forms in `research/private/`, never beside the public
+[blank CSV](../research/anonymous-template.csv). Delete raw notes after checking
+the aggregate. Avoid publishing small groups or identifying quotes.
+
+### Task cards · About 2½ minutes per task
+
+> **A** Build a modern website for our bakery. Include a menu and a contact form.
+> Deliver within 7 days. The deadline is 21 days. No online payments.
+>
+> **B** Build a simple website for our studio. Include a gallery and a booking
+> form. Deliver within 10 days. The deadline is 24 days. No customer accounts.
+
+Rotate four sequences in order of arrival. Use manual A then assisted B,
+assisted A then manual B, manual B then assisted A, assisted B then manual A.
+Do not reuse a message for the same participant. With small numbers, report
+the actual sequence counts and possible learning or fatigue effects.
+
+> Read the message. Identify what must be delivered, an excluded feature,
+> a vague phrase and a missing decision. Check one requirement against the
+> original words. Ask about the two dates. Incorporate the client's reply,
+> then produce a brief you could share. Copy it or export a PDF.
+>
+> For the manual task use your usual plain text editor. For the assisted task
+> paste the text into BriefReady, review a source highlight, open Questions,
+> enter and analyze the answer, choose the agreed scope and confirm it.
+> Review the Brief before copying or printing. Leave AI off.
+
+Only after the date question, supply “Deliver within 21 days” for A or
+“Deliver within 24 days” for B. Start each timer on first sight of the card
+and stop at copy or export, including corrections. Stop after three minutes
+per task and record incomplete attempts separately. A complete task preserves
+both features and the exclusion, cites one source phrase, flags vague style
+and missing budget, uses only the corrected date and yields a copied or exported
+brief. Record whether evidence and approval worked. Note any facilitator help.
+Use a disposable local clipboard or test document and clear it afterwards.
+
+### Exit questionnaire · 1 minute
+
+> Please rate each statement from 1 (strongly disagree) to 5 (strongly agree).
+> You may skip any question.
+>
+> 1. I found BriefReady easy to use.
+> 2. I could tell confirmed work from open decisions.
+> 3. I feel confident explaining the final scope to the client.
+> 4. Where did you hesitate or get stuck?
+> 5. What one change would help you most?
+
+Report completions over attempts per method, paired medians and paired time
+differences for complete pairs, counts and medians for each rating, and
+anonymized issues with frequencies. Never turn a missing response into zero.
