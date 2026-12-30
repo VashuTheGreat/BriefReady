@@ -149,3 +149,39 @@ test("Browser client reports a bounded retry delay without server details", asyn
     /Retry in 7 seconds/,
   );
 });
+
+test("Internal AI review codes stay out of public warnings", async (t) => {
+  t.mock.property(process, "env", {
+    ...process.env,
+    BRIEFREADY_API_ORIGIN: "https://api.example",
+    BRIEFREADY_PROXY_SECRET: testSecret,
+  });
+  for (const code of [
+    "partial_clause",
+    "provider_limit",
+    "timeout",
+    "quote_missing",
+  ]) {
+    const upstream = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({
+        ...sample,
+        processing_mode: "rules_fallback",
+        warnings: [`AI review unavailable. Local rules were used (${code}).`],
+      }),
+    );
+    const response = await POST(
+      request(
+        JSON.stringify({
+          client_message: sample.original_text,
+          ai_consent: true,
+        }),
+      ),
+    );
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.processing_mode, "rules_fallback");
+    assert.match(data.warnings[0], /Local rules were used/);
+    assert.equal(data.warnings[0].includes(code), false);
+    upstream.mock.restore();
+  }
+});

@@ -13,3 +13,7 @@ blob-report/
 /screenshots/
 /recordings/
 /tests/artifacts/
+.vercel
+.env*
+
+!.env.example

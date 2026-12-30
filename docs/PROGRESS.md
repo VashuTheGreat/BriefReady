@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Phase 5 preparation · branch `feat/round2-deployment` · base `b690c05`.
+31 December 2026 · Hosted semantic hotfix · branch `fix/hosted-semantic-correctness` · base `fe915d8`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -24,6 +24,12 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 4.4 | Materials prepared | Consent, timed tasks, questionnaire and blank template ready. Zero participants recorded. |
 | 5.1 | Local verification passed | Render and Vercel configuration prepared. Hosted checks pending. |
 | 6.1, 6.2 | Pending review | Local demo, report and source snapshot prepared. No deployment or submission performed. |
+
+## Task 5.1 · Hosted semantic hotfix · 31 December 2026
+
+Reproduced a wrapped feature list losing the governing request and a historical deadline entering the schedule. The corrected local fallback retains four deliverables, links the full unresolved schedule to the delivery question and preserves exact source spans. A nested platform unit could be mistaken for a partial parent clause. Mocked review accepts the exact unit and still rejects unsupported fragments. The production provider payload was unavailable, so the exact rejected candidate is unknown.
+
+Local checks passed for 74 Python tests (also 96 pytest subtests), 14 frontend units and 35 production Chrome tests, including highlighting and clipboard export. TypeScript, ESLint, Ruff, Next.js build and whitespace checks passed. All four inspected rules cohorts reproduced saved counts across 68 requests. Historical results and DeepEval scores are unchanged. No external AI calls or deployment. Hosted retest pending.
 
 ## Phase 5 · 30 December 2026
 
