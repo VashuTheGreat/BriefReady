@@ -9,16 +9,16 @@ export default function Home() {
     <main id="main" className="landing">
       <section className="wrap hero">
         <div>
-          <div className="kicker">Project briefing for independent teams</div>
+          <div className="kicker">For freelancers and project teams</div>
           <h1>
             Clarity before
             <br />
             <em>commitment.</em>
           </h1>
           <p className="lede">
-            Turn a client message into a project brief. Check the exact words
-            behind each requirement and ask the questions that matter before you
-            quote.
+            Turn a vague client message into a copy-ready brief. Trace each
+            requirement to its exact quote, resolve conflicts and agree on
+            what’s included.
           </p>
           <div className="hero-actions">
             <Button asChild size="lg">
@@ -27,7 +27,7 @@ export default function Home() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/workspace?example=cafe&run=1">
+              <Link href="/workspace?example=mobile&run=1">
                 <Play /> Try an example
               </Link>
             </Button>
@@ -91,11 +91,11 @@ export default function Home() {
         </div>
         <div>
           <div className="kicker">Technical evaluation</div>
-          <h2>{results.rules.counts.offsets} verified source spans.</h2>
+          <h2>{results.locked.counts.offsets} verified source spans.</h2>
           <p>
-            In {results.rules.n} synthetic development requests, every extracted
-            quotation matched its source location. Read about the missed
-            requirement and the limits of this test.
+            In {results.locked.n} synthetic requests on the first locked run,
+            every extracted quotation matched its source location. Read about
+            missed conflicts and the limits of this test.
           </p>
           <Link href="/evaluation">
             Explore the results <ArrowUpRight size={16} />

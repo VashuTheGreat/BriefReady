@@ -1,6 +1,6 @@
 import Image from "next/image";
 const heading =
-  /^(Confirmed scope|Open decisions — To be confirmed|Excluded scope|Optional scope|Conditional scope|Schedule|Budget|Responsibilities|Constraints|Client questions)$/;
+  /^(Confirmed scope|Open decisions — To be confirmed|Excluded scope|Optional scope|Conditional scope|Schedule|Budget|Responsibilities|Constraints|Client questions|Deliverables|Objectives)$/;
 export function DocumentText({ text }: { text: string }) {
   return (
     <div className="document-text">
@@ -13,7 +13,8 @@ export function DocumentText({ text }: { text: string }) {
               {line}
             </h3>
           );
-        return <p key={index}>{line || "\u00a0"}</p>;
+        if (!line) return <div key={index} className="h-2" />;
+        return <p key={index}>{line.replace(/^- /, "• ")}</p>;
       })}
     </div>
   );

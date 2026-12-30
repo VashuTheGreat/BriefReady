@@ -145,12 +145,12 @@ boundaries are 5 and 9. Render text nodes and highlight only after matching.
 3. Extract literal clauses and vague phrases using local rules. Prefer a specific supported category hint, otherwise infer a category or use `other`.
 4. Check exact code-point spans, literal statements, ambiguity and scope qualifiers. Repeated source occurrences have distinct offsets.
 5. Link possible conflicts and mark both sides unclear. Keep separate milestones distinct where identifiable.
-6. With explicit consent and configuration, run only the shared LangGraph requirements branch. The provider timeout is six seconds with no retries. The graph has a ten-second timeout and a recursion limit of three.
+6. With explicit consent and configuration, run only the shared LangGraph requirements branch. In private review the provider receives the original text, category and extracted review units with their local status and scope. No previous client replies or draft history are attached. The provider timeout is six seconds with no retries. The graph has a ten-second timeout and a recursion limit of three.
 7. Map suggestions through `api.analysis_mapping.map_candidates` and verify against local evidence. Reject unanchored or ambiguous model spans and expanded claims. AI can flag uncertainty but cannot add mandatory work.
-8. Add category-specific gaps and rank up to five distinct questions.
+8. Add category-specific gaps and rank up to five distinct questions, with contradictions before other gaps.
 9. Compose confirmed scope, exclusions and open decisions separately. Use “To be confirmed” for unresolved scope.
 10. Return unique checklist IDs only for confirmed required functional or integration work from the source. Keep constraints and preferences out of automatic deliverables. A reviewer may explicitly add an approved required human decision.
-11. Review results in the workspace and explicitly approve changes before copying or printing.
+11. Review results in the workspace and explicitly approve the brief and attached checklist before copying or printing. Question copy is independent. Review state and the approval are browser memory only.
 
 Without consent the mode is `rules`. Accepted structured review uses
 `ai_assisted`. Skipped or failed opt-in processing returns `rules_fallback`
@@ -234,6 +234,23 @@ memory. User-directed clipboard and printing actions can produce local copies.
   Pages use fresh script nonces and dynamic rendering. Inline CSS remains
   allowed for UI styles. Confirm the deployed CSP, frame denial, no-sniff,
   no-referrer and permissions headers and disable platform debug pages.
+
+### Production handoff
+
+Build from the reviewed source snapshot. Use Python 3.14 and `uv sync --frozen --no-dev` at the repository root. Start one private worker using `.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log --no-proxy-headers --limit-concurrency 64` behind a same-host private TLS ingress. Probe `GET /health` internally. Use a secret manager for optional provider access. Keep database, tracing and export credentials absent. For a separate host require a private network or authenticated ingress before routing traffic. Publicly reachable upstream access is a release blocker.
+
+Use `frontend/` as the Next root with Node 22, `npm ci`, `npm run build`, then `npm run start` behind the public TLS gateway or equivalent managed Next hosting. Set only the trusted private HTTPS upstream as described above. Verify edge rate and body caps, sanitized access logs, backend isolation, cache headers, independent client quotas and failure recovery before accepting requests. Test signed out on desktop and mobile. Roll back the frontend and upstream to the last verified pair if these checks fail. No provider-specific hosting or domain has been provisioned.
+
+### Single-host release check
+
+Use one host, a single TLS reverse proxy and two loopback services. Expose only the public Next listener through the proxy. Keep the private API TLS listener on a separate loopback port, with a hostname that resolves locally and a certificate trusted by Node. Reject the private hostname on public interfaces. Keep certificate verification enabled. An internal CA may require server-side `NODE_EXTRA_CA_CERTS`. No public FastAPI origin, database or model key is required. Use the production controls above. Explicitly disable `LANGSMITH_TRACING` and `LOGFIRE_SEND_TO_LOGFIRE`. Keep local environment files out of the release.
+
+Before handing out links, compare the reviewed revision with the public source and deployed revision. Test from an external network in a clean browser.
+
+1. Check HTTPS redirects, certificate, CSP and framing policy on all three pages. Confirm the private upstream cannot be reached externally and legacy routes are unavailable.
+2. Paste a synthetic request with a conflict and exclusion. Verify unchecked consent, exact evidence, human resolution, separate question copy, approved checklist and PDF on desktop and phone.
+3. Reject a finding after a manual edit. Confirm clipboard and native printing stay locked until reconciliation. Check retry after network interruption. Reload to check that the text clears.
+4. Verify no-store headers and sanitized platform logs. Check the internal health probe and edge limits with controlled synthetic traffic. Keep the recorded demo available if any public check fails.
 
 ## Isolated and deferred routes
 

@@ -1,3 +1,4 @@
+import json
 import time
 
 import logfire
@@ -34,10 +35,31 @@ async def extract_requirements(
         llm = model.with_structured_output(schema, method="json_schema", strict=False)
     else:
         llm = model.with_structured_output(schema)
+    message = state.user_input
+    if private:
+        from src.services.analysis.conflicts import detect
+        from src.services.analysis.rules import extract
+
+        clauses = list(extract(message))
+        detect(clauses)
+        message = json.dumps(
+            {
+                "source": message,
+                "review_units": [
+                    {
+                        "quote": r.statement,
+                        "status": r.status,
+                        "scope": r.scope_qualifier,
+                    }
+                    for r in clauses
+                ],
+            },
+            ensure_ascii=False,
+        )
     chain = REQUIREMENTS_PROMPT | llm
     raw = await chain.ainvoke(
         {
-            "client_message": state.user_input,
+            "client_message": message,
             "project_category": state.project_category,
             "chat_history": state.chat_history,
         }

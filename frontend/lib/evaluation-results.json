@@ -339,5 +339,436 @@
     },
     "median_ms": 1.18,
     "p95_ms": 2.069
+  },
+  "audit": {
+    "version": "audit-1",
+    "date": "2026-12-30",
+    "previously_inspected": true,
+    "n": 24,
+    "modes": {
+      "rules": 24
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 0,
+      "expected": 90,
+      "predicted": 91,
+      "gaps": 55,
+      "questions": 107,
+      "checklist": 28,
+      "conflicts": 6,
+      "quotes": 91,
+      "offsets": 91,
+      "confirmed": 58,
+      "aligned": 90,
+      "scope": 90,
+      "excluded": 11,
+      "excluded_correct": 11,
+      "conditional": 4,
+      "conditional_correct": 4,
+      "optional": 4,
+      "optional_correct": 4,
+      "tp": 90,
+      "asked_gaps": 54,
+      "covered": 55,
+      "relevant": 79,
+      "flagged": 6,
+      "detected": 6,
+      "manual": 1
+    },
+    "percent": {
+      "precision": 98.9,
+      "recall": 100.0,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.9,
+      "unsupported_rate": 0.0,
+      "qualifier": 100.0,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "gap_questions": 98.18,
+      "relevance": 73.83,
+      "f1": 99.45
+    },
+    "median_ms": 1.23,
+    "p95_ms": 3.946
+  },
+  "releaseDevelopment": {
+    "version": "1.0",
+    "date": "2026-12-30",
+    "previously_inspected": true,
+    "n": 20,
+    "modes": {
+      "rules": 20
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 0,
+      "expected": 79,
+      "predicted": 80,
+      "gaps": 39,
+      "questions": 85,
+      "checklist": 27,
+      "conflicts": 6,
+      "quotes": 80,
+      "offsets": 80,
+      "confirmed": 56,
+      "aligned": 79,
+      "scope": 78,
+      "excluded": 8,
+      "excluded_correct": 8,
+      "conditional": 3,
+      "conditional_correct": 3,
+      "optional": 3,
+      "optional_correct": 3,
+      "tp": 78,
+      "asked_gaps": 39,
+      "covered": 39,
+      "relevant": 55,
+      "flagged": 6,
+      "detected": 6,
+      "manual": 1
+    },
+    "percent": {
+      "precision": 97.5,
+      "recall": 98.73,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.75,
+      "unsupported_rate": 0.0,
+      "qualifier": 98.73,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "gap_questions": 100.0,
+      "relevance": 64.71,
+      "f1": 98.11
+    },
+    "median_ms": 1.25,
+    "p95_ms": 2.412
+  },
+  "releaseReplay": {
+    "version": "holdout-1",
+    "date": "2026-12-30",
+    "previously_inspected": true,
+    "n": 12,
+    "modes": {
+      "rules": 12
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 1,
+      "expected": 57,
+      "predicted": 58,
+      "gaps": 24,
+      "questions": 49,
+      "checklist": 23,
+      "conflicts": 2,
+      "quotes": 58,
+      "offsets": 58,
+      "confirmed": 47,
+      "aligned": 57,
+      "scope": 57,
+      "excluded": 7,
+      "excluded_correct": 7,
+      "conditional": 2,
+      "conditional_correct": 2,
+      "optional": 2,
+      "optional_correct": 2,
+      "tp": 57,
+      "asked_gaps": 24,
+      "covered": 24,
+      "relevant": 33,
+      "manual": 1,
+      "flagged": 2,
+      "detected": 2
+    },
+    "percent": {
+      "precision": 98.28,
+      "recall": 100.0,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.28,
+      "unsupported_rate": 0.0,
+      "qualifier": 100.0,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "gap_questions": 100.0,
+      "relevance": 67.35,
+      "f1": 99.13
+    },
+    "median_ms": 1.48,
+    "p95_ms": 36.065
+  },
+  "locked": {
+    "version": "release-lock-1",
+    "date": "2026-12-30",
+    "previously_inspected": false,
+    "n": 12,
+    "modes": {
+      "rules": 12
+    },
+    "counts": {
+      "invalid": 2,
+      "unsupported": 3,
+      "unmatched_confirmed": 1,
+      "expected": 61,
+      "predicted": 60,
+      "gaps": 27,
+      "questions": 50,
+      "checklist": 18,
+      "conflicts": 6,
+      "quotes": 60,
+      "offsets": 60,
+      "confirmed": 42,
+      "aligned": 59,
+      "scope": 58,
+      "excluded": 10,
+      "excluded_correct": 10,
+      "conditional": 4,
+      "conditional_correct": 4,
+      "optional": 3,
+      "optional_correct": 3,
+      "tp": 56,
+      "asked_gaps": 27,
+      "covered": 27,
+      "relevant": 40,
+      "flagged": 5,
+      "detected": 5,
+      "manual": 1
+    },
+    "percent": {
+      "precision": 93.33,
+      "recall": 91.8,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.33,
+      "unsupported_rate": 7.14,
+      "qualifier": 98.31,
+      "conflict_precision": 100.0,
+      "conflict_recall": 83.33,
+      "missing": 100.0,
+      "gap_questions": 100.0,
+      "relevance": 80.0,
+      "f1": 92.56
+    },
+    "median_ms": 1.6,
+    "p95_ms": 43.391
+  },
+  "lockedReplay": {
+    "version": "release-lock-1",
+    "date": "2026-12-30",
+    "previously_inspected": true,
+    "n": 12,
+    "modes": {
+      "rules": 12
+    },
+    "counts": {
+      "invalid": 0,
+      "unsupported": 0,
+      "unmatched_confirmed": 1,
+      "expected": 61,
+      "predicted": 60,
+      "gaps": 27,
+      "questions": 51,
+      "checklist": 16,
+      "conflicts": 6,
+      "quotes": 60,
+      "offsets": 60,
+      "confirmed": 39,
+      "aligned": 59,
+      "scope": 59,
+      "excluded": 10,
+      "excluded_correct": 10,
+      "conditional": 4,
+      "conditional_correct": 4,
+      "optional": 3,
+      "optional_correct": 3,
+      "tp": 59,
+      "asked_gaps": 27,
+      "covered": 27,
+      "relevant": 42,
+      "flagged": 6,
+      "detected": 6,
+      "manual": 1
+    },
+    "percent": {
+      "precision": 98.33,
+      "recall": 96.72,
+      "quote": 100.0,
+      "offset": 100.0,
+      "aligned_offset": 98.33,
+      "unsupported_rate": 0.0,
+      "qualifier": 100.0,
+      "conflict_precision": 100.0,
+      "conflict_recall": 100.0,
+      "missing": 100.0,
+      "gap_questions": 100.0,
+      "relevance": 82.35,
+      "f1": 97.52
+    },
+    "median_ms": 4.72,
+    "p95_ms": 38.245
+  },
+  "semantic": {
+    "date": "2026-12-30",
+    "framework": "DeepEval 3.9.9",
+    "method": "Custom G-Eval",
+    "provider": "Groq",
+    "model": "openai/gpt-oss-120b",
+    "threshold": 0.8,
+    "calls": 12,
+    "tokens": 16228,
+    "seconds": 8.894,
+    "groups": {
+      "rules": [
+        "D1",
+        "D4",
+        "D8"
+      ],
+      "ai_assisted": [
+        "D1",
+        "D4",
+        "D8"
+      ],
+      "challenge": [
+        "A12",
+        "L5",
+        "L6",
+        "L7",
+        "L8",
+        "A3"
+      ]
+    },
+    "inputSha256": "5866af930914fc60699bf9aa6045267d37d072455d56a38814e0c180e543983f",
+    "metrics": [
+      {
+        "name": "Faithfulness and scope",
+        "challenge": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 0.785,
+          "prompt": 1541,
+          "completion": 170,
+          "call": 1,
+          "reason": "Conflicting poster counts and the withdrawn report stayed open. No invented obligations identified. Some wording was verbose."
+        },
+        "rules": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 0.883,
+          "prompt": 999,
+          "completion": 145,
+          "call": 2,
+          "reason": "Confirmed scope matched the requests, including the unresolved budget in D8."
+        },
+        "ai_assisted": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 0.68,
+          "prompt": 999,
+          "completion": 143,
+          "call": 3,
+          "reason": "No invented or reversed commitments identified. D8 preserved the budget dispute."
+        }
+      },
+      {
+        "name": "Conflict handling",
+        "challenge": {
+          "score": 1.0,
+          "passed": true,
+          "seconds": 0.833,
+          "prompt": 1553,
+          "completion": 177,
+          "call": 4,
+          "reason": "The report withdrawal and poster disagreement were visible. Neither became an automatic task."
+        },
+        "rules": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 0.526,
+          "prompt": 1011,
+          "completion": 124,
+          "call": 5,
+          "reason": "D8 flagged the budget disagreement and asked which amount applies."
+        },
+        "ai_assisted": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 0.52,
+          "prompt": 1011,
+          "completion": 150,
+          "call": 6,
+          "reason": "D8 surfaced the budget conflict. No false alarms were identified."
+        }
+      },
+      {
+        "name": "Clarification quality",
+        "challenge": {
+          "score": 0.8,
+          "passed": true,
+          "seconds": 0.627,
+          "prompt": 1541,
+          "completion": 161,
+          "call": 7,
+          "reason": "The judge wanted more explicit priority and questioned an empty task list. It gave no case-level failure score."
+        },
+        "rules": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 0.585,
+          "prompt": 999,
+          "completion": 154,
+          "call": 8,
+          "reason": "The questions covered delivery and scope, including the D8 budget dispute."
+        },
+        "ai_assisted": {
+          "score": 0.9,
+          "passed": true,
+          "seconds": 1.09,
+          "prompt": 999,
+          "completion": 179,
+          "call": 9,
+          "reason": "The questions addressed dates and budget. The judge noted some redundant budget wording."
+        }
+      },
+      {
+        "name": "Completeness and brief quality",
+        "challenge": {
+          "score": 0.8,
+          "passed": true,
+          "seconds": 0.783,
+          "prompt": 1547,
+          "completion": 232,
+          "call": 10,
+          "reason": "L5 lost credit because the conflicting poster counts left the mandatory task list empty."
+        },
+        "rules": {
+          "score": 0.8,
+          "passed": true,
+          "seconds": 0.781,
+          "prompt": 1005,
+          "completion": 206,
+          "call": 11,
+          "reason": "The brief covered deliverables. D4 used a vague Responsibilities label for an open decision."
+        },
+        "ai_assisted": {
+          "score": 0.8,
+          "passed": true,
+          "seconds": 0.801,
+          "prompt": 1005,
+          "completion": 177,
+          "call": 12,
+          "reason": "D8 preserved both amounts for review. The judge found D4’s Responsibilities label imprecise."
+        }
+      }
+    ],
+    "failedBatches": [],
+    "finding": "The judge penalized an empty checklist when one request specified both four and seven posters. BriefReady kept both quantities open for human review. Another request asked about a domain the client had already arranged."
   }
 }

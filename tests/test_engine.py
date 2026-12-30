@@ -207,6 +207,69 @@ class RulesTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             CanonicalAnalysisResponse.model_validate(payload)
 
+    def test_exclusion_and_conditions(self):
+        for phrase in [
+            "Login isn’t required",
+            "Accounts aren't necessary",
+            "We don't need authentication",
+            "No payment gateway is necessary",
+            "Skip email notifications",
+            "Enable alerts after legal approval",
+            "Publish only after consent",
+            "Add a feed pending funding",
+            "A map is optional",
+        ]:
+            with self.subTest(phrase=phrase):
+                result = run(phrase)
+                self.assertFalse(checklist(result))
+                self.assertIn(
+                    result.requirements[0].scope_qualifier,
+                    {"excluded", "conditional", "optional"},
+                )
+
+    def test_contrast_and_retraction(self):
+        result = run(
+            "No card payments, but add a volunteering form. We need a report and a map. No report is needed after all. The map is required."
+        )
+        self.assertEqual(checklist(result), ["add a volunteering form", "a map"])
+        self.assertTrue(result.conflicts)
+        for r in result.requirements:
+            if r.source_quote:
+                self.assertEqual(
+                    result.original_text[r.start_offset : r.end_offset], r.statement
+                )
+
+    def test_revisions_stay_open(self):
+        for message in [
+            "Design 6 banners. Actually we need 9 banners.",
+            "Create 12 icons. Create 16 icons.",
+            "Deadline is Monday. Revised deadline is Wednesday.",
+            "Budget is £500. New budget is £900.",
+            "Add a directory. The directory is only needed if members consent.",
+            "Include login. Login is optional.",
+        ]:
+            with self.subTest(message=message):
+                result = run(message)
+                self.assertTrue(result.conflicts)
+                self.assertFalse(checklist(result))
+                self.assertEqual(
+                    set(result.clarification_questions[0].requirement_ids),
+                    set(result.conflicts[0].requirement_ids),
+                )
+                self.assertIsNone(result.project_summary.timeline)
+                self.assertIsNone(result.project_summary.budget)
+
+    def test_unfamiliar_counts_and_styles(self):
+        for message in [
+            "Make three illustrations. We now need five illustrations.",
+            "Create 12 badges. Create 20 badges.",
+            "Write two scripts for rehearsal. We need four scripts for rehearsal.",
+        ]:
+            result = run(message)
+            self.assertTrue(result.conflicts)
+            self.assertFalse(checklist(result))
+        self.assertEqual(run("Use muted colours.").requirements[0].status, "unclear")
+
     def test_conflicts(self):
         for message in [
             "Deliver within 7 days. The deadline is 30 days.",
@@ -300,10 +363,10 @@ class RulesTests(unittest.TestCase):
             len(r.clarification_questions),
         )
         self.assertEqual(
-            r.clarification_questions[0].question,
+            r.clarification_questions[1].question,
             "Which pages or sections should the site include?",
         )
-        self.assertIn("deadline", r.clarification_questions[1].question)
+        self.assertIn("deadline", r.clarification_questions[0].question)
         self.assertIn("budget", r.clarification_questions[2].question)
         self.assertIsNone(r.project_summary.timeline)
         self.assertIn("To be confirmed", r.draft_brief)

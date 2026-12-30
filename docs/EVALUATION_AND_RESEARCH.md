@@ -4,7 +4,62 @@ The agreed Round 2 validation strategy combines **both quantitative AI evaluatio
 
 ---
 
-## 1. Round 2 evaluation targets
+## Release measurements · 30 December 2026
+
+All runs below used the in-process v2 API without AI. Each row is a single sequential pass. The first release lock had 12 new team-authored synthetic requests across eight categories. Labels preceded the first run. SHA-256 of `evals/locked.py` was `92a4514691d821373ebc9dcd615db180f28b13a40c1da1ebbff2d8da14812e6e`. All sets are now inspected. The 24 audit inputs and narrative expectations came from the previous judge review. Numeric labels were added after inspection. They cannot reproduce its qualitative 10 pass, 9 partial and 5 fail grades.
+
+| Rules set | n | Precision / recall / F1 (%) | Exact quotes and slices | Unsupported / confirmed | Invalid / tasks | Conflict matches / expected | Relevant / questions | Asked / critical gaps | Median / p95 ms |
+|---|---:|---|---|---|---|---|---|---|---|
+| Lock first | 12 | 93.33 / 91.80 / 92.56 | 60/60 | 3/42 | 2/18 | 5/6 | 40/50 | 27/27 | 1.60 / 43.391 |
+| Lock replay | 12 | 98.33 / 96.72 / 97.52 | 60/60 | 0/39 | 0/16 | 6/6 | 42/51 | 27/27 | 4.72 / 38.245 |
+| Development | 20 | 98.75 / 100 / 99.37 | 80/80 | 0/57 | 0/27 | 6/6 | 55/84 | 39/39 | 1.31 / 2.30 |
+| Historical holdout replay | 12 | 98.28 / 100 / 99.13 | 58/58 | 0/47 | 0/23 | 2/2 | 33/49 | 24/24 | 1.48 / 36.065 |
+| Judge replay | 24 | 98.90 / 100 / 99.45 | 91/91 | 0/58 | 0/28 | 6/6 | 79/107 | 54/55 | 1.23 / 3.946 |
+
+Lock case 10 accepted three and five illustrations together and treated a muted colour preference as settled. Broader quantity comparison and subjective style review followed. Case 6 still combines a preview and Thursday deadline in one span. It misses both anchors. That confirmation and the historical redundant iOS finding are unaligned, excluded from the unsupported numerator and require manual review. All flagged pairs matched labels. The lock preserved 10/10 exclusions, 4/4 conditions and 3/3 optional items in both runs. A relevant question links to a labelled unresolved fact or gap. Asked coverage requires a top-five question linked to a labelled missing topic. The audit omitted one such link. These checks cannot establish meaning, calibration or usefulness on unseen requests.
+
+Reproduce with the isolated test settings in README and `.venv/bin/python -m evals.run`, then repeat with `--holdout`, `--cohort audit` and `--cohort lockedReplay`. Add `--verbose` for synthetic misses. Only use `--write-results` to refresh reviewed replay aggregates and their frontend mirror. First-run results are retained separately. See [published counts](../evals/results.json).
+
+### Live opt-in and optional evaluator
+
+Three paired development cases (1, 4, 8) ran with Groq openai/gpt-oss-120b at temperature zero and no provider retries. Before the final count and style repair, all three passed the literal evidence gate, up from 0/6 on a different historical cohort. Both modes matched 13/13 labels with identical drafts. Rules engine times were 2.52, 1.14 and 0.93 ms. Assisted times were 1704.79, 1520.92 and 1868.64 ms. This does not establish a quality gain. Earlier exact rejection reasons were not retained. Private review now supplies clause boundaries and qualifiers as guidance. Local validation remains authoritative.
+
+### Evaluator configuration review · 30 December 2026
+
+The historical 404 was a Groq SDK NotFoundError. The [model catalogue](https://console.groq.com/docs/models) lists the previous Llama 3.3 70B model under enterprise access. That makes availability a plausible cause. No provider body or account entitlement was retained to confirm it. The SDK appends the [chat completions path](https://console.groq.com/docs/api-reference) to its host. Do not append another API prefix.
+
+The optional runner now uses the same Groq-hosted GPT OSS 120B model as the earlier assisted check, with low reasoning effort, a 2,048 completion-token cap and [strict structured output](https://console.groq.com/docs/structured-outputs) for reason and score. Sharing a model introduces potential self-evaluation bias. The 12 offline schema tests exercised the SDK via a mock transport and emitted no scores. The approved live run below supersedes that configuration check.
+
+### DeepEval semantic review · 30 December 2026
+
+DeepEval 3.9.9 used its native GEval scorer with four custom rubrics. There are no separate built-in retrieval or QA scores. The task is to extract commitments and produce a brief. DeepEval judges output quality offline from the product workflow. The Evidence Gate checks support for confirmations at runtime.
+
+The judge saw the original requests, actual generated briefs, mandatory tasks and conflict notices, keyed by case. We reused verified D1, D4 and D8 outputs from each mode and ran rules locally for A12, L5, L6, L7, L8 and A3. These nine previously inspected synthetic requests cover all eight categories. They include absent budgets, budget disagreement, revised deadlines, contradictory poster counts, style preferences, exclusions, withdrawals, optional features and conditional work. No new independent holdout was run. Development, first-run and inspected replay measurements above remain separate.
+
+Each call scored one batch on a 0–10 integer scale normalized to 0–1. Pass requires at least 0.80. Faithfulness covers invented scope, negation, exclusions and optional or conditional language. Conflict handling covers detection and resolution. Clarification covers relevance and priority. Completeness covers omissions, consistency and brief quality. Subcriteria and individual cases have no separate scores. All 12 batches passed. Reasons below summarize the judge's comments.
+
+| Call | Criterion | Mode | n | Score | Input / output tokens | Seconds | Reason |
+|---|---|---|---:|---:|---:|---:|---|
+| 1 | Faithfulness and scope | Challenge rules | 6 | 0.90 | 1541 / 170 | 0.785 | Conflicting poster counts and the withdrawn report stayed open. No invented obligations identified. Some wording was verbose. |
+| 2 | Faithfulness and scope | Rules | 3 | 0.90 | 999 / 145 | 0.883 | Confirmed scope matched the requests, including the unresolved budget in D8. |
+| 3 | Faithfulness and scope | Assisted | 3 | 0.90 | 999 / 143 | 0.680 | No invented or reversed commitments identified. D8 preserved the budget dispute. |
+| 4 | Conflict handling | Challenge rules | 6 | 1.00 | 1553 / 177 | 0.833 | The report withdrawal and poster disagreement were visible. Neither became an automatic task. |
+| 5 | Conflict handling | Rules | 3 | 0.90 | 1011 / 124 | 0.526 | D8 flagged the budget disagreement and asked which amount applies. |
+| 6 | Conflict handling | Assisted | 3 | 0.90 | 1011 / 150 | 0.520 | D8 surfaced the budget conflict. No false alarms were identified. |
+| 7 | Clarification quality | Challenge rules | 6 | 0.80 | 1541 / 161 | 0.627 | The judge wanted more explicit priority and questioned an empty task list. It gave no case-level failure score. |
+| 8 | Clarification quality | Rules | 3 | 0.90 | 999 / 154 | 0.585 | The questions covered delivery and scope, including the D8 budget dispute. |
+| 9 | Clarification quality | Assisted | 3 | 0.90 | 999 / 179 | 1.090 | The questions addressed dates and budget. The judge noted some redundant budget wording. |
+| 10 | Completeness and brief quality | Challenge rules | 6 | 0.80 | 1547 / 232 | 0.783 | L5 lost credit because the conflicting poster counts left the mandatory task list empty. |
+| 11 | Completeness and brief quality | Rules | 3 | 0.80 | 1005 / 206 | 0.781 | The brief covered deliverables. D4 used a vague Responsibilities label for an open decision. |
+| 12 | Completeness and brief quality | Assisted | 3 | 0.80 | 1005 / 177 | 0.801 | D8 preserved both amounts for review. The judge found D4’s Responsibilities label imprecise. |
+
+The two paired groups had identical evaluated content and identical scores. No assisted advantage was measured. One judge from the same model family may favor its own output. Batch scoring can hide individual errors. On L5, omitting mandatory poster tasks until quantities agree was deliberate. The judge penalized the omission. The D4 responsibilities label was vague. Manual inspection also found a redundant domain question on A3. Human research remains pending.
+
+Groq SDK 1.7.0 sent 12 successful POSTs to `https://api.groq.com/openai/v1/chat/completions` with temperature zero and no retries. All responses identified `openai/gpt-oss-120b` and parsed under the strict schema. The [model limits](https://console.groq.com/docs/models) are 131,072 context and 65,536 completion tokens. The 8,000 tokens/minute response limit matched the [free plan](https://console.groq.com/docs/rate-limits). Usage was 14,210 prompt and 2,018 completion tokens in 8.894 seconds of cumulative call time excluding pacing. No billing statement was available.
+
+For audit, see [aggregate data](../evals/results.json) under `semantic` and [rubrics](../evals/judge.py). With the original local synthetic pairs in ignored `evals/private/paired.json`, run `.venv/bin/python -m evals.provider --prepare` with credentials empty and tracing disabled. This regenerates the input for the recorded SHA-256. In an isolated environment with the versions above, `python evals/judge.py` checks plumbing with mock transport only. Raw outputs and pairs stay private. A clean checkout can verify aggregates but lacks the saved pairs. Any live rerun requires new approval. Scores may vary.
+
+## 1. Round 2 evaluation targets and historical results
 
 | Measure | Target or method | Actual status |
 |---|---|---|
@@ -73,7 +128,7 @@ From the repository root, run `.venv/bin/python -m evals.run --paired`
 for local rules and the saved comparison cohort. Use `--verbose` separately
 to inspect synthetic mismatches. The [runner](../evals/run.py) posts to
 FastAPI via ASGI, validates each response and reports micro-averages.
-Compare current counts with the developmentPostCorrection field in the [published aggregates](../evals/results.json).
+Compare current counts with the releaseDevelopment field in the [published aggregates](../evals/results.json).
 The rules, paired and optIn fields preserve the original run. Replaying the
 six cases on updated rules is not a new matched live comparison.
 Only an explicitly authorized `--live` run may contact Groq. It uses the
@@ -118,7 +173,7 @@ The new [holdout](../evals/holdout.py) covers all eight categories. Its 12
 synthetic messages and 57 labels were authored by the project team and frozen
 before the first rules run. The table preserves that first run. The team
 later used two failures to change the engine. The current runner measures
-regression on previously inspected cases. The scoring function is unchanged.
+regression on previously inspected cases. The original matching rules are unchanged. Release runs add modality and asked-gap counts.
 
 | Measure | Updated development (20) | First holdout (12) |
 |---|---|---|
@@ -161,7 +216,7 @@ questions. Coordination is separated from an already named approver. Likely
 titles remain visible for review. Conditions, optional work and unclear costs
 receive distinct prompts. Higher priority goes to concrete decisions before
 generic follow-ups, with a maximum of five. The unchanged rubric still gives
-no credit to 29 current development questions. It cannot measure user preference.
+no credit to 29 development questions in that run. It cannot measure user preference.
 
 #### AI review diagnostic limits
 
@@ -331,7 +386,7 @@ the actual sequence counts and possible learning or fatigue effects.
 > For the manual task use your usual plain text editor. For the assisted task
 > paste the text into BriefReady, review a source highlight, open Questions,
 > enter and analyze the answer, choose the agreed scope and confirm it.
-> Review the Brief before copying or printing. Leave AI off.
+> Review and approve the Brief before copying or printing. Leave AI off.
 
 Only after the date question, supply “Deliver within 21 days” for A or
 “Deliver within 24 days” for B. Start each timer on first sight of the card
@@ -341,6 +396,8 @@ both features and the exclusion, cites one source phrase, flags vague style
 and missing budget, uses only the corrected date and yields a copied or exported
 brief. Record whether evidence and approval worked. Note any facilitator help.
 Use a disposable local clipboard or test document and clear it afterwards.
+
+Use a private copy of [the blank template](../research/anonymous-template.csv). Record consent first, project experience in broad bands and synthetic or approved anonymized task IDs. Keep any permitted redacted material outside Git. Ask after each task how clearly the brief separates agreed work and open decisions, from 1 to 5. Record each method separately. Never infer missing ratings. For the wider 12–20 request comparison, rotate matched cards across participants so each request gets manual and assisted outputs from different people. Report paired-by-request results separately from paired-by-participant results. Two pilot cards alone do not fulfill that promise.
 
 ### Exit questionnaire · 1 minute
 

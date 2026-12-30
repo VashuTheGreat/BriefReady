@@ -14,7 +14,7 @@ development. Ownership below is a work allocation, not an attribution of complet
 | Total | 100 |
 
 P0 denotes a release blocker. P1 covers enhancements and research that must not delay paste-to-copy.
-Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 4A are approved. Phases 4B–4E were reviewed. Product features are frozen after the release correction. Human testing is pending. Phase 5 requires explicit approval.**
+Verification is recorded in [PROGRESS](PROGRESS.md). **Phases 0 through 4A are approved. Phases 4B–4E were reviewed. The authorized local competition sprint supersedes the earlier freeze. External release is pending. Human testing is pending. Phase 5 requires explicit approval.**
 Use [API_CONTRACT](API_CONTRACT.md) for integration and [the research plan](EVALUATION_AND_RESEARCH.md)
 for evaluation. A plan or mock does not demonstrate a working release.
 
@@ -24,12 +24,12 @@ The three **original proposal commitments** belong to Round 2 delivery and progr
 against the original plan. Deliver exact quote highlighting, prioritized questions
 with conflict detection, and an editable copy-ready brief with an accessible checklist.
 
-The separate **15 points** are for proposing three new Round 3 improvements.
+The rubric names three improvements for **15 points**. To cover both interpretations, demonstrate the three commitments above and separately present these three Round 3 proposals.
 Describe their value in the submission and defer their implementation.
 
 1. Secure client approvals would remove manual re-entry. Use revocable, expiring invitations scoped to specific questions and a separate approval record. Acceptance requires every expired, revoked or out-of-scope invitation in the test matrix to be denied and zero changes to approved scope without explicit review.
 2. Brief history would reveal changes to deliverables, price and timing. Add opt-in storage for access-controlled, immutable snapshots with stable evidence references. In a labelled edit sequence, identify every addition, deletion and modification, restore the original snapshot exactly and preserve its original citations.
-3. An acceptance criteria builder would make sign-off testable. Propose Given/When/Then checks linked to confirmed requirement IDs. Require human approval before export. Every exported criterion must resolve to a current confirmed item and every changed or rejected parent must invalidate its previous approval.
+3. Today the checklist records completion without testable sign-off. A readiness assessment would show remaining blockers and missing approved checks. Propose Given/When/Then checks linked to confirmed requirement IDs. Require human approval before export. Every exported criterion must resolve to a current confirmed item and every changed or rejected parent must invalidate its previous approval.
 
 These proposals require separate design and privacy review. Round 2 already supports manual clarification and keeps review state in memory.
 
@@ -109,7 +109,7 @@ Phase 4D added the interactive example, evidence review and document redesign.
 Phase 4E covers review diagnostics, prioritized questions and a frozen synthetic holdout. The first holdout missed the recall and unsupported-confirmation targets.
 The release correction addressed automatic checklist eligibility and clause
 boundaries. The rerun is a regression on previously inspected examples.
-See the [verification log](PROGRESS.md) for local checks and limitations.
+The final local sprint extends qualifier and revision handling, keeps disputed counts out of required work, gives conflicts first priority and gates sharing on revision approval. Preserve the new lock’s first-run failures alongside inspected replays. Optional external evaluation requires separate authorization. Local feature work is now frozen for review. See the [verification log](PROGRESS.md) for local checks and limitations.
 
 | ID | Priority | Owner | Depends on | Acceptance |
 |---|---|---|---|---|
@@ -117,6 +117,8 @@ See the [verification log](PROGRESS.md) for local checks and limitations.
 | 4.2 | P0 | Both | 3.3, 4.1 | Twelve audit scenarios, keyboard and mobile checks run, failures documented |
 | 4.3 | P1 | Both | 4.2 | Label 12–20 requests and report explicit requirement recall, exact quote and offset accuracy and unsupported confirmed count |
 | 4.4 | P1 | Siddharth | 3.2 | Seek 5–8 consenting professionals where feasible and report actual interviews, manual versus assisted brief times and shortfalls |
+
+Task 4.3 completed the [semantic review](EVALUATION_AND_RESEARCH.md#deepeval-semantic-review--30-december-2026). Twelve custom G-Eval batches met 0.80 across all eight categories. Identical paired drafts showed no AI gain. Keep semantic judgments separate from deterministic Evidence Gate checks and independent evaluation.
 
 ## Phase 5 · Deployment
 
@@ -221,6 +223,8 @@ Structured, editable brief containing relevant sections:
 9. Unresolved decisions and assumptions needing confirmation
 10. Client clarification questions
 11. Acceptance criteria (only where supported by request or user-approved decisions)
+
+**Revision safety.** Preserve the original message and quotations. Show superseding quantities, prices and dates as proposed alternatives until approved. Never infer a final choice. Keep private answer notes apart from approved wording. Recheck attached tasks and edited text on each change. Require explicit review of the latest draft after a manual edit becomes stale. Literal removal checks cannot validate arbitrary prose.
 
 **Exports:** Copying the brief and questions is P0. A print-friendly view for browser Save as PDF is P1 and must never delay paste-to-copy. Never present missing information as agreed scope.
 

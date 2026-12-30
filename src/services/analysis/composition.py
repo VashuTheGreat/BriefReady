@@ -26,7 +26,7 @@ GAPS = {
     ),
     "dashboard_and_data_product": (
         "Data sources",
-        r"data source|csv|database|excel|sheets?|warehouse|api|pull from",
+        r"bigquery|snowflake|postgres|data source|csv|database|excel|sheets?|warehouse|api|pull from",
         "Which sources should supply the data?",
     ),
     "ui_ux_or_graphic_design": (
@@ -110,7 +110,7 @@ def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
             )
         )
 
-    known = {r.category for r in rows}
+    known = {r.category for r in rows if r.scope_qualifier != "excluded"}
     text = " ".join(r.statement for r in rows if r.scope_qualifier != "excluded")
     if not any(
         (
@@ -130,6 +130,8 @@ def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
             "functional",
             "high",
         )
+    if not rows:
+        return missing
     label, pattern, question = GAPS[category]
     if category == "business_or_operational_project" and re.search(
         r"\bwill approve\b", text, re.IGNORECASE
@@ -141,6 +143,21 @@ def gaps(category: str, rows: list[Requirement]) -> list[Requirement]:
             question,
             "platform" if category == "mobile_application" else "other",
             "high",
+        )
+    if category == "website_and_web_application" and not any(
+        r.category in {"functional", "integration"}
+        and not re.fullmatch(
+            r"(?:(?:we need|build|create|design|make) )?(?:an? )?(?:website|site|web app)",
+            r.statement,
+            re.IGNORECASE,
+        )
+        for r in rows
+    ):
+        add(
+            "Visitor actions",
+            "What should visitors be able to do beyond reading the pages?",
+            "functional",
+            "medium",
         )
     if "timeline" not in known and not re.search(
         r"\b(?:deadline|due date)\b", text, re.IGNORECASE
@@ -177,7 +194,7 @@ def questions(rows: list[Requirement], conflicts: list[Conflict]) -> list[Questi
     for c in conflicts:
         linked.update(c.requirement_ids)
         first = next(r for r in rows if r.id == c.requirement_ids[0])
-        grouped[1, first.clarification_question].extend(c.requirement_ids)
+        grouped[-1, first.clarification_question].extend(c.requirement_ids)
     for r in rows:
         if r.id not in linked and r.status != "confirmed" and r.clarification_question:
             rank = (
@@ -187,12 +204,12 @@ def questions(rows: list[Requirement], conflicts: list[Conflict]) -> list[Questi
             )
             if r.scope_qualifier == "conditional":
                 rank = 2
-            elif (
-                r.scope_qualifier == "optional"
-                or r.category == "non_functional"
-                and r.status == "unclear"
-            ):
+            elif r.scope_qualifier == "optional":
+                rank = 5
+            elif r.category == "non_functional" or r.statement == "Visitor actions":
                 rank = 4
+            elif r.status == "missing" and r.category == "constraint":
+                rank = 8
             grouped[rank, r.clarification_question].append(r.id)
     return [
         Question(
@@ -224,8 +241,15 @@ def compose(category: str, rows: list[Requirement], asks: list[Question]):
             heading = "Open decisions"
         else:
             heading = destinations.get(r.category, "Confirmed scope")
-        if r.statement.casefold() not in sections[heading]:
-            sections[heading][r.statement.casefold()] = r.statement
+        key = r.statement.casefold()
+        if heading == "Confirmed scope":
+            key = re.sub(
+                r"^(?:(?:we need|add|include|create) )?(?:the |an? )?(.+?)(?: is (?:needed|required))?$",
+                r"\1",
+                key,
+            )
+        if key not in sections[heading]:
+            sections[heading][key] = r.statement
             if heading == "Confirmed scope" and r.checklist_eligible:
                 deliverables.append(r.id)
 

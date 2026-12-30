@@ -225,14 +225,9 @@ export function Workspace() {
                 setError("");
               }}
             />
-            {error && (
-              <p role="alert" className="text-destructive text-sm input-error">
-                {error}
-              </p>
-            )}
             <p className="hint mt-2" id="warning">
               <ShieldCheck size={16} />
-              Leave out passwords, private names and confidential details.
+              Use text you have permission to share. Remove names and secrets.
             </p>
             <label className="consent flex items-start gap-3 my-6 text-sm cursor-pointer">
               <Checkbox
@@ -243,9 +238,8 @@ export function Workspace() {
               <span>
                 Allow AI assistance for this request
                 <span className="block text-muted-foreground mt-1 text-[13px]">
-                  BriefReady processes text on the server without saving it.
-                  Opting in allows this message to be sent to Groq. Groq’s
-                  retention policies apply.
+                  Server analysis is session-only. Opt in to send this request
+                  to Groq under its retention policies.
                 </span>
               </span>
             </label>
@@ -279,6 +273,11 @@ export function Workspace() {
             >
               Cancel analysis
             </Button>
+          )}
+          {error && (
+            <p role="alert" className="text-destructive text-sm input-error">
+              {error}
+            </p>
           )}
         </form>
         <aside>

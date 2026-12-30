@@ -20,6 +20,15 @@ export function decision(
   };
 }
 
+export function scopeKey(r: Requirement) {
+  return r.statement
+    .toLowerCase()
+    .replace(
+      /^(?:(?:we need|add|include|create) )?(?:the |an? )?(.+?)(?: is (?:needed|required))?$/,
+      "$1",
+    );
+}
+
 export function reviewedBrief(
   title: string,
   rows: Requirement[],
@@ -34,6 +43,7 @@ export function reviewedBrief(
     platform: "Constraints",
     responsibility: "Responsibilities",
   };
+  const seen = new Set<string>();
   for (const r of rows) {
     const heading =
       r.status !== "confirmed"
@@ -48,6 +58,10 @@ export function reviewedBrief(
               } as const
             )[r.scope_qualifier]
           : (labels[r.category] ?? "Confirmed scope");
+    if (heading === "Confirmed scope") {
+      if (seen.has(scopeKey(r))) continue;
+      seen.add(scopeKey(r));
+    }
     if (!sections.has(heading)) sections.set(heading, new Set());
     sections
       .get(heading)!

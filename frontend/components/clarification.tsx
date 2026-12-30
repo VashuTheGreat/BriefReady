@@ -1,16 +1,14 @@
-import { useState } from "react";
-import type { Analysis, Category, Question } from "@/lib/contract";
+import { useEffect, useRef, useState } from "react";
+import type { Analysis, Category } from "@/lib/contract";
 import { lengthOf, limit } from "@/lib/contract";
 import { Button } from "./ui/button";
 import { modes, useAnalysis } from "./use-analysis";
 
 export function Clarification({
-  question,
   index,
   category,
   review,
 }: {
-  question: Question;
   index: number;
   category: Category;
   review: (answer: string) => void;
@@ -19,6 +17,12 @@ export function Clarification({
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState<Analysis | null>(null);
   const { run, busy, cancel, error, setError } = useAnalysis();
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const button = reviewButton.current;
+    if (!result || !button?.closest("details[open]")) return;
+    button.scrollIntoView({ block: "nearest" });
+  }, [result]);
   const tooLong = lengthOf(answer) > limit;
   function submit() {
     setConsent(false);
@@ -35,13 +39,10 @@ export function Clarification({
   return (
     <details>
       <summary>Enter client answer</summary>
-      <p className="text-sm">
-        Analyze this answer separately. Leave out private details. Nothing
-        changes until you confirm a decision.
-      </p>
+      <p className="text-sm">Leave out private details.</p>
       <textarea
         aria-label={"Answer " + index}
-        rows={3}
+        rows={2}
         disabled={busy}
         value={answer}
         onChange={(e) => {
@@ -68,14 +69,16 @@ export function Clarification({
           Cancel answer analysis
         </Button>
       ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!answer.trim() || tooLong}
-          onClick={submit}
-        >
-          {error ? "Retry answer" : "Analyze answer"}
-        </Button>
+        !result && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!answer.trim() || tooLong}
+            onClick={submit}
+          >
+            {error ? "Retry answer" : "Analyze answer"}
+          </Button>
+        )
       )}
       {result && (
         <div className="note" role="status">
@@ -97,10 +100,9 @@ export function Clarification({
             <p key={c.explanation}>{c.explanation}</p>
           ))}
           <p className="mb-3">
-            Check the wording and scope for “{question.question}” before
-            approving.
+            Only approved wording replaces the linked findings.
           </p>
-          <Button size="sm" onClick={() => review(answer)}>
+          <Button ref={reviewButton} size="sm" onClick={() => review(answer)}>
             Review decision
           </Button>
         </div>

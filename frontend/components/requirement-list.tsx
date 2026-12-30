@@ -17,14 +17,16 @@ const groups = [
 ] as const;
 
 interface RequirementListProps {
+  filter: string;
   rows: Requirement[];
   active?: string;
   conflicts: Analysis["conflicts"];
-  highlight: (id: string) => void;
+  highlight: (id: string, trigger: HTMLButtonElement) => void;
   edit: (row: Requirement) => void;
   reject: (row: Requirement) => void;
 }
 export function RequirementList({
+  filter,
   rows,
   active,
   conflicts,
@@ -37,6 +39,7 @@ export function RequirementList({
     <>
       {" "}
       {groups.map(([status, label, Icon]) => {
+        if (filter !== "all" && filter !== status) return null;
         const items = rows.filter((r) => r.status === status);
         return (
           <section className={"group-list " + status} key={status}>
@@ -62,7 +65,7 @@ export function RequirementList({
                   <button
                     className="text-left min-w-0"
                     aria-pressed={r.id === active}
-                    onClick={() => highlight(r.id)}
+                    onClick={(e) => highlight(r.id, e.currentTarget)}
                   >
                     <strong>{r.statement}</strong>
                     {r.source_quote ? (

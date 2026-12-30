@@ -104,3 +104,7 @@ Desktop.ini
 /data/private/
 /data/client-requests/
 /client-requests/
+
+.deepeval/
+.deepeval-cache*
+/submission-local/

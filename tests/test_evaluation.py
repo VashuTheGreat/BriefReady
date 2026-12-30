@@ -27,8 +27,8 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
             mirror.parent.mkdir(parents=True)
             source.write_text('{"holdout": {"n": 12}}')
             for unseen, key in [
-                (False, "developmentPostCorrection"),
-                (True, "postCorrection"),
+                (False, "releaseDevelopment"),
+                (True, "releaseReplay"),
             ]:
                 output = {
                     "version": "test",
@@ -145,7 +145,7 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(measured["counts"]["invalid"], 0)
         self.assertEqual(measured["counts"]["unsupported"], 0)
         for field in ("counts", "percent", "modes"):
-            self.assertEqual(measured[field], saved["postCorrection"][field])
+            self.assertEqual(measured[field], saved["releaseReplay"][field])
 
     async def test_answered_questions_are_suppressed(self):
         for message, category, label in [
@@ -198,4 +198,76 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIn(
             "brand assets", " ".join(q.question for q in result.clarification_questions)
+        )
+
+    async def test_release_replays_preserve_locked_failures(self):
+        from evals import audit, locked
+        from evals.run import aggregate
+
+        saved = json.loads(
+            (Path(__file__).parents[1] / "evals/results.json").read_text()
+        )
+        self.assertEqual(saved["locked"]["counts"]["unsupported"], 3)
+        self.assertEqual(saved["locked"]["counts"]["invalid"], 2)
+        for key, cases in [
+            ("releaseDevelopment", CASES),
+            ("lockedReplay", locked.CASES),
+            ("audit", audit.CASES),
+        ]:
+            self.assertTrue(saved[key]["previously_inspected"])
+            self.assertEqual(len({case["category"] for case in cases}), 8)
+            records = []
+            for case in cases:
+                result = await analyze(
+                    CanonicalAnalysisRequest(
+                        client_message=case["text"],
+                        project_category=case["category"],
+                        ai_consent=False,
+                    )
+                )
+                records.append(
+                    {
+                        "mode": result.processing_mode,
+                        "ms": result.elapsed_ms,
+                        "counts": score(case, result),
+                    }
+                )
+            measured = aggregate(records)
+            self.assertEqual(measured["counts"], saved[key]["counts"])
+            self.assertEqual(measured["counts"]["invalid"], 0)
+            self.assertEqual(measured["counts"]["unsupported"], 0)
+
+    def test_semantic_publication(self):
+        saved = json.loads(
+            (Path(__file__).parents[1] / "evals/results.json").read_text()
+        )
+        semantic = saved["semantic"]
+        self.assertEqual(semantic["threshold"], 0.8)
+        self.assertEqual(semantic["calls"], 12)
+        self.assertEqual(len(semantic["metrics"]), 4)
+        self.assertEqual(semantic["groups"]["rules"], semantic["groups"]["ai_assisted"])
+        rows = [m[key] for m in semantic["metrics"] for key in semantic["groups"]]
+        self.assertEqual(sorted(r["call"] for r in rows), list(range(1, 13)))
+        self.assertEqual(
+            sum(r["prompt"] + r["completion"] for r in rows), semantic["tokens"]
+        )
+        for row in rows:
+            self.assertTrue(0 <= row["score"] <= 1)
+            self.assertEqual(row["passed"], row["score"] >= semantic["threshold"])
+            self.assertGreater(row["seconds"], 0)
+            self.assertTrue(row["reason"].strip())
+            self.assertNotIn("input", row)
+            self.assertNotIn("output", row)
+
+    def test_semantic_sample_coverage(self):
+        from evals import audit, locked
+
+        semantic = json.loads(
+            (Path(__file__).parents[1] / "evals/results.json").read_text()
+        )["semantic"]
+        pools = {"A": audit.CASES, "L": locked.CASES, "D": CASES}
+        ids = {key for group in semantic["groups"].values() for key in group}
+        self.assertEqual(len(ids), 9)
+        self.assertEqual(
+            len({pools[key[0]][int(key[1:]) - 1]["category"] for key in ids}), 8
         )

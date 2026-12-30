@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { test, expect, type Page } from "@playwright/test";
 async function submit(page: Page) {
   await page.getByRole("button", { name: "Analyze request" }).click();
@@ -70,10 +71,11 @@ test("Example highlights, decisions, tasks, questions and clipboard", async ({
   await expect(brief).toHaveValue(/Approved launch copy/);
   await expect(brief).not.toHaveValue(/three social posts/);
   await brief.fill("Final reviewed brief");
+  await page.getByText("Approve brief", { exact: true }).click();
   await page.getByRole("button", { name: "Copy brief" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe("Final reviewed brief");
+    .toBe("Final reviewed brief\n\nDeliverables\n☐ Approved launch copy");
 });
 test("Conflict resolution", async ({ page }) => {
   await page.goto("/workspace?example=mobile");
@@ -143,6 +145,7 @@ test("Clipboard denial gives a manual recovery and preserves draft edits", async
   await page
     .getByLabel("Project brief", { exact: true })
     .fill("Edited project brief");
+  await page.getByText("Approve brief", { exact: true }).click();
   await page.getByRole("button", { name: "Copy brief" }).click();
   await expect(page.getByText(/Copy unavailable/)).toBeVisible();
   await page.getByRole("tab", { name: "Requirements" }).click();
@@ -295,6 +298,7 @@ test("Print includes edited brief and current checklist only", async ({
   await page.evaluate(() => {
     window.print = () => (document.body.dataset.print = "called");
   });
+  await page.getByText("Approve brief", { exact: true }).click();
   await page.getByRole("button", { name: "Print / Save as PDF" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-print", "called");
   await page.emulateMedia({ media: "print" });
@@ -302,8 +306,8 @@ test("Print includes edited brief and current checklist only", async ({
   await expect(page.locator(".review-grid")).toBeHidden();
   const text = await page.locator("body").innerText();
   expect(text).toContain("Reviewed website brief");
-  expect(text).toContain("[x] Build a website");
-  expect(text).toContain("[ ] Include login");
+  expect(text).toContain("☑ Build a website");
+  expect(text).toContain("☐ Include login");
   expect(text).not.toMatch(/Private synthetic note|Budget is|Original request/);
   const pdf = await page.pdf({
     path: "tests/artifacts/edited.pdf",
@@ -332,7 +336,7 @@ test("Human deliverable approval updates checklist while preserving edited draft
   await page.getByRole("tab", { name: "Brief" }).click();
   await expect(brief).toHaveValue("Custom draft");
   await page.getByText("Compare updated draft").click();
-  await expect(page.locator(".results details:visible p").last()).toContainText(
+  await expect(page.locator(".results details[open] p").last()).toContainText(
     "Design a logo (human decision)",
   );
   page.once("dialog", (dialog) => dialog.accept());
@@ -380,15 +384,15 @@ test("Fresh judge journey with two rules-only requests", async ({ page }) => {
   await expect(page.getByText(/Rules ·/)).toBeVisible();
   await page
     .locator(".requirement > button")
-    .filter({ hasText: "ASAP" })
+    .filter({ hasText: "intuitive" })
     .click();
-  await expect(page.locator(".original mark")).toHaveText("ASAP");
+  await expect(page.locator(".original mark")).toHaveText("intuitive");
   await page.getByRole("tab", { name: "Questions" }).click();
   const index = await page
     .locator(".question .field textarea")
     .evaluateAll((nodes) =>
       nodes.findIndex((el) =>
-        (el as HTMLTextAreaElement).value.includes("target delivery date"),
+        (el as HTMLTextAreaElement).value.includes("statement about deadline"),
       ),
     );
   expect(index).toBeGreaterThanOrEqual(0);
@@ -406,10 +410,11 @@ test("Fresh judge journey with two rules-only requests", async ({ page }) => {
     .getByLabel("Project brief", { exact: true })
     .inputValue();
   expect(draft).toMatch(/July 19.*human decision/);
+  await page.getByText("Approve brief", { exact: true }).click();
   await page.getByRole("button", { name: "Copy brief" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(draft);
+    .toContain(draft);
   await page.getByRole("link", { name: "Evaluation" }).click();
   await expect(page.getByText("Where rules fall short")).toBeVisible();
   expect(consent).toEqual([false, false]);
@@ -444,4 +449,169 @@ test("Checklist separates requested features and leaves tone open", async ({
     .inputValue();
   expect(brief.split("Open decisions")[0]).not.toContain("friendly");
   expect(brief).toContain("Open decisions — To be confirmed\n- friendly");
+});
+
+test("Rejection locks manual copy, preview export and native printing", async ({
+  page,
+}) => {
+  await page.goto("/workspace");
+  await page
+    .getByLabel("Client message")
+    .fill("Build a website. Include login.");
+  await submit(page);
+  const tab = page.getByRole("tab", { name: "Brief" });
+  await tab.click();
+  const editor = page.getByLabel("Project brief", { exact: true });
+  const approve = page.getByText("Approve brief", { exact: true });
+  const copy = page.getByRole("button", { name: "Copy brief" });
+  await editor.fill((await editor.inputValue()) + "\nPrepared for review");
+  await expect(copy).toBeDisabled();
+  await approve.click();
+  await expect(copy).toBeEnabled();
+  await page.getByRole("tab", { name: "Requirements" }).click();
+  await page.getByLabel("Reject Include login").click();
+  await tab.click();
+  await expect(editor).toHaveValue(/Prepared for review/);
+  await expect(approve).toBeDisabled();
+  await expect(copy).toBeDisabled();
+  await expect(page.getByText("Print / Save as PDF")).toBeDisabled();
+  await page.evaluate(() => navigator.clipboard.writeText("unchanged"));
+  await editor.selectText();
+  await page.keyboard.press("Control+c");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "unchanged",
+  );
+  await page.getByText("Preview document").click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("body")).toContainText("Printing locked");
+  expect(await page.locator("body").innerText()).not.toContain("Include login");
+  await page.pdf({ path: "tests/artifacts/locked.pdf" });
+  await page.emulateMedia({ media: "screen" });
+  await page.getByText("Return to editor").click();
+  await editor.fill((await editor.inputValue()).replace("- Include login", ""));
+  await expect(approve).toBeDisabled();
+  await page.getByText("Compare updated draft").click();
+  await approve.click();
+  await copy.click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .not.toContain("Include login");
+  await page.locator(".task").first().click();
+  await expect(copy).toBeDisabled();
+  await editor.fill(
+    "Project overview — Delivery\n\nConfirmed scope\n" +
+      "- Reviewed work\n".repeat(150) +
+      "Final paragraph",
+  );
+  await approve.click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".review-grid")).toBeHidden();
+  await expect(page.locator(".brief-print")).toContainText("Final paragraph");
+  const long = await page.pdf({
+    path: "tests/artifacts/long.pdf",
+    format: "A4",
+  });
+  const rendered = spawnSync("pdftotext", ["-", "-"], {
+    input: long,
+    encoding: "utf8",
+  });
+  if (!rendered.error) {
+    expect(rendered.status).toBe(0);
+    expect(rendered.stdout.match(/Reviewed work/g)).toHaveLength(150);
+    expect(rendered.stdout).toContain("Final paragraph");
+    expect(rendered.stdout).not.toMatch(
+      /Include login|Original request|Rebuild draft/,
+    );
+  }
+});
+test("Select a supported alternative without automatic approval", async ({
+  page,
+}) => {
+  await page.goto("/workspace?example=mobile&run=1");
+  await page.getByText("Resolve conflict").click();
+  await page.locator(".alternative").last().click();
+  await expect(page.getByLabel("Your decision")).toHaveValue(/30 days/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Scope conflict")).toBeVisible();
+  await page.getByText("Resolve conflict").click();
+  await page.locator(".alternative").last().click();
+  await page.getByText("Confirm decision").click();
+  await expect(page.getByText(/No active conflicts/)).toBeVisible();
+  await page.getByRole("button", { name: /^\d+ missing/ }).click();
+  await expect(page.locator(".group-list.confirmed")).toHaveCount(0);
+});
+
+test("Two approved answers stay separate at 200 percent text zoom", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/workspace?example=mobile&run=1");
+  await page.locator("#review-heading").waitFor();
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await page.getByRole("tab", { name: "Questions" }).click();
+  for (const [match, answer] of [
+    [/deadline/, "Deliver within 19 days."],
+    [/budget/, "Budget is £730."],
+  ] as const) {
+    const ix = await page
+      .locator(".question .field textarea")
+      .evaluateAll(
+        (nodes, pattern) =>
+          nodes.findIndex((n) =>
+            new RegExp(pattern, "i").test((n as HTMLTextAreaElement).value),
+          ),
+        match.source,
+      );
+    expect(ix).toBeGreaterThanOrEqual(0);
+    const q = page.locator(".question").nth(ix);
+    await q.getByText("Enter client answer").click();
+    await q.getByLabel(/Answer \d/).fill(answer);
+    await q.getByText("Analyze answer").click();
+    await q.getByText("Review decision").click();
+    await page
+      .getByRole("combobox", { name: "Scope" })
+      .selectOption("required");
+    await page.getByText("Confirm decision").click();
+  }
+  await expect(page.getByText(/Reviewed answer ·/)).toHaveCount(2);
+  await page.getByRole("tab", { name: "Brief" }).click();
+  const value = await page
+    .getByLabel("Project brief", { exact: true })
+    .inputValue();
+  expect(value).toContain("19 days.");
+  expect(value).toContain("£730.");
+  expect(value).not.toMatch(/7 days|30 days/);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(1280);
+});
+
+test("Mobile evidence returns to the finding and surfaces the reviewed answer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/workspace?example=mobile&run=1");
+  const quote = page
+    .locator(".requirement > button")
+    .filter({ hasText: "live order tracking" });
+  await quote.click();
+  await expect(page.locator(".original mark")).toBeInViewport();
+  const back = page.getByRole("button", { name: "Back to finding" });
+  await expect(back).toBeFocused();
+  await back.press("Enter");
+  await expect(quote).toBeFocused();
+  await page.getByRole("tab", { name: "Questions" }).click();
+  const q = page.locator(".question").first();
+  await q.getByText("Enter client answer").click();
+  await q
+    .getByLabel("Answer 1", { exact: true })
+    .fill("Delivery within 21 days.");
+  await q.getByText("Analyze answer").click();
+  await expect(q.getByText("Review decision")).toBeInViewport({ ratio: 0.95 });
+  await page.goto("/evaluation");
+  await page.locator(".breakdown > summary").press("Enter");
+  await expect(page.locator(".metrics meter")).toHaveCount(10);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
 });

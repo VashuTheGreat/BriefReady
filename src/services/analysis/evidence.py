@@ -74,7 +74,7 @@ def review_candidates(
             raise ReviewRejected("invalid_offsets")
         # Local clause boundaries omit terminal punctuation. Verify the full
         # provider span first, then compare only its literal clause interior.
-        interior = quote.strip(" \t").rstrip(".!").rstrip()
+        interior = quote.strip().rstrip(".!").rstrip()
         if not interior:
             raise ReviewRejected("empty_clause")
         left = start + quote.index(interior)

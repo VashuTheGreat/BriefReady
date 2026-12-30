@@ -103,6 +103,7 @@ for (const width of pass === "before"
     await page.getByText("Review decision").waitFor();
     await capture("clarify");
     await page.getByRole("tab", { name: "Brief" }).click();
+    await page.getByText("Approve brief", { exact: true }).click();
     await capture("brief");
     if (detailed)
       await page.pdf({
@@ -114,3 +115,27 @@ for (const width of pass === "before"
     await capture("evaluation");
   });
 }
+
+test("Semantic review distinguishes matched and challenge batches", async ({
+  page,
+}) => {
+  await page.goto("/evaluation#semantic");
+  const panel = page.locator("#semantic");
+  await expect(panel.getByRole("heading", { name: "DeepEval" })).toBeVisible();
+  await expect(panel.locator("tbody td")).toHaveCount(12);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await panel.screenshot({
+      path: "tests/artifacts/" + pass + "/" + width + "/semantic.png",
+    });
+  }
+  await panel.locator("summary").press("Enter");
+  await expect(panel.locator(".semantic-details strong")).toHaveCount(12);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});

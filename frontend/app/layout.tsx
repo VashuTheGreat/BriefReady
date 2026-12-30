@@ -1,9 +1,25 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/geist/index.css";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/header";
+const display = localFont({
+  src: [
+    {
+      path: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
+  adjustFontFallback: "Times New Roman",
+  variable: "--brief-display",
+});
+
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
@@ -15,7 +31,7 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={display.variable}>
       <body>
         <a
           href="#main"

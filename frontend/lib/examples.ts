@@ -19,7 +19,7 @@ export const examples = [
     "mobile",
     "Food delivery app",
     "mobile_application",
-    "Build an Android food delivery app with live order tracking.\nDeliver within 7 days. The deadline is 30 days.",
+    "Build an Android food delivery app with live order tracking.\nDeliver within 7 days. The deadline is 30 days. Make it intuitive. Coupons are optional. No card payments. Add notifications only after consent.",
   ),
   example(
     "launch",

@@ -22,7 +22,7 @@ import {
 } from "@/lib/contract";
 import { Steps } from "./steps";
 import { Clarification } from "./clarification";
-import { reviewedBrief } from "@/lib/review";
+import { reviewedBrief, scopeKey } from "@/lib/review";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
@@ -52,6 +52,17 @@ export function Review({ analysis }: { analysis: Analysis }) {
   } | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
+  const [compared, setCompared] = useState(false);
+  const [approved, setApproved] = useState(false);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [filter, setFilter] = useState("all");
+  const [returnTo, setReturnTo] = useState<HTMLElement | null>(null);
+  function invalidate() {
+    setCompared(false);
+    setApproved(false);
+    setPrinted(false);
+    if (draft !== null) setStale(true);
+  }
   const [questions, setQuestions] = useState(analysis.clarification_questions);
   const [answers, setAnswers] = useState<
     { question: string; answer: string; ids: string[] }[]
@@ -96,6 +107,29 @@ export function Review({ analysis }: { analysis: Analysis }) {
       ? analysis.draft_brief
       : reviewedBrief(title, rows, questionText);
   const brief = draft ?? generated;
+  const taskText = checklist
+    .map((r) => (completed.includes(r.id) ? "☑ " : "☐ ") + r.statement)
+    .join("\n");
+  const shareText = brief + (taskText ? "\n\nDeliverables\n" + taskText : "");
+  const normalize = (text: string) =>
+    text
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s\p{P}]+/gu, " ")
+      .trim();
+  const oldTerms =
+    draft === null
+      ? []
+      : removed.filter(
+          (term) =>
+            !rows.some(
+              (r) =>
+                normalize(r.statement) === term &&
+                r.scope_qualifier === "required" &&
+                r.status === "confirmed",
+            ) && (" " + normalize(brief) + " ").includes(" " + term + " "),
+        );
+  const ready = approved && !stale && !!brief.trim() && !oldTerms.length;
   const linked =
     editor?.question?.requirement_ids.filter(open) ??
     conflicts.find((c) => c.requirement_ids.includes(editor?.item?.id ?? ""))
@@ -103,6 +137,26 @@ export function Review({ analysis }: { analysis: Analysis }) {
     [];
   function change(item: Requirement, keep: boolean, deliverable = false) {
     const replaced = new Set([item.id, ...(keep ? linked : [])]);
+    const previous = rows.find((r) => r.id === item.id);
+    if (previous && eligible(previous))
+      for (const row of rows) {
+        if (eligible(row) && scopeKey(row) === scopeKey(previous))
+          replaced.add(row.id);
+      }
+    setRemoved((old) => [
+      ...new Set([
+        ...old,
+        ...rows
+          .filter(
+            (r) =>
+              replaced.has(r.id) &&
+              r.status === "confirmed" &&
+              r.scope_qualifier === "required",
+          )
+          .map((r) => normalize(r.statement))
+          .filter(Boolean),
+      ]),
+    ]);
     if (keep && editor?.answer && editor.question)
       setAnswers((old) => [
         ...old,
@@ -123,15 +177,23 @@ export function Review({ analysis }: { analysis: Analysis }) {
     setCompleted((old) => old.filter((id) => !replaced.has(id)));
     setEditor(null);
     setActive(keep ? item.id : undefined);
-    if (draft !== null) setStale(true);
+    invalidate();
   }
-  function highlight(id: string) {
+  function highlight(id: string, trigger: HTMLButtonElement) {
+    setReturnTo(trigger);
     setActive(id);
     requestAnimationFrame(() => {
       const panel = paper.current;
       if (!panel) return;
-      const target = panel.querySelector("mark") ?? panel;
-      target.scrollIntoView({ block: "nearest" });
+      const mark = panel.querySelector("mark");
+      if (!mark) return;
+      mark.scrollIntoView({ block: "nearest" });
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        panel.scrollIntoView({ block: "nearest" });
+        panel
+          .querySelector<HTMLButtonElement>(".back-finding")
+          ?.focus({ preventScroll: true });
+      }
     });
   }
   return (
@@ -185,6 +247,17 @@ export function Review({ analysis }: { analysis: Analysis }) {
                     ? "Your decision has no original source quote."
                     : "Select a source quote to highlight it."}
             </p>
+            {returnTo && tab === "requirements" && (
+              <button
+                className="back-finding"
+                onClick={() => {
+                  returnTo?.focus();
+                  returnTo?.scrollIntoView({ block: "center" });
+                }}
+              >
+                Back to finding
+              </button>
+            )}
           </div>
           <div className="panel padded task-sheet mt-5">
             <div className="row-between">
@@ -203,13 +276,15 @@ export function Review({ analysis }: { analysis: Analysis }) {
                   <label key={r.id} className="task">
                     <Checkbox
                       checked={completed.includes(r.id)}
-                      onCheckedChange={(checked) =>
+                      onCheckedChange={(checked) => {
+                        setApproved(false);
+                        setPrinted(false);
                         setCompleted((old) =>
                           checked
                             ? [...old, r.id]
                             : old.filter((id) => id !== r.id),
-                        )
-                      }
+                        );
+                      }}
                     />
                     <span>{r.statement}</span>
                   </label>
@@ -228,7 +303,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 <button
                   key={r.id}
                   className="block text-left underline text-sm my-2"
-                  onClick={() => highlight("archive:" + r.id)}
+                  onClick={(e) => highlight("archive:" + r.id, e.currentTarget)}
                 >
                   {r.source_quote}
                 </button>
@@ -266,16 +341,34 @@ export function Review({ analysis }: { analysis: Analysis }) {
             <div className="summary-line">
               {(["confirmed", "unclear", "missing"] as const).map(
                 (status, i) => (
-                  <span key={status} className={"tone-" + i}>
+                  <button
+                    key={status}
+                    aria-pressed={filter === status}
+                    onClick={() =>
+                      setFilter(filter === status ? "all" : status)
+                    }
+                    className={"tone-" + i}
+                  >
                     {rows.filter((r) => r.status === status).length} {status}
-                  </span>
+                  </button>
                 ),
               )}
             </div>
             <p className="review-help">
-              Select a finding to inspect its source. A missing decision has no
-              quote.
+              {filter !== "all" ? (
+                <button className="underline" onClick={() => setFilter("all")}>
+                  Show all findings
+                </button>
+              ) : (
+                "Select a quote to see its source. Use the counts to filter."
+              )}
             </p>
+            {analysis.conflicts.length > 0 && !conflicts.length && (
+              <p role="status" className="note">
+                No active conflicts. Review remaining open decisions before
+                sharing.
+              </p>
+            )}
             {conflicts.map((c) => (
               <section key={c.explanation} className="conflict">
                 <h3 className="with-icon">
@@ -287,7 +380,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                   <button
                     key={id}
                     className="conflict-link"
-                    onClick={() => highlight(id)}
+                    onClick={(e) => highlight(id, e.currentTarget)}
                   >
                     {rows.find((r) => r.id === id)?.source_quote}
                   </button>
@@ -308,6 +401,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
               </section>
             ))}
             <RequirementList
+              filter={filter}
               rows={rows}
               active={active}
               conflicts={conflicts}
@@ -334,7 +428,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
             </div>
             <p className="mt-2 text-sm">
               {current.length} open · {questions.length - current.length}{" "}
-              closed. Edit questions before copying.
+              closed. Edit a question or enter a reply.
             </p>
             {!current.length && (
               <p className="note">No open questions. Write your own below.</p>
@@ -358,7 +452,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                       rows={2}
                       value={q.question}
                       onChange={(e) => {
-                        if (draft !== null) setStale(true);
+                        invalidate();
                         setQuestions((old) =>
                           old.map((item) =>
                             item === q
@@ -380,14 +474,14 @@ export function Review({ analysis }: { analysis: Analysis }) {
                     {linked.map((r) => (
                       <span key={r.id}>{r.statement}</span>
                     ))}
-                    <p className="w-full">
-                      {conflict?.explanation ??
-                        impacts[linked[0]?.category] ??
-                        "Clarify this before committing to the scope."}
-                    </p>
+                    {!conflict && (
+                      <p className="w-full">
+                        {impacts[linked[0]?.category] ??
+                          "Clarify this before committing to the scope."}
+                      </p>
+                    )}
                   </div>
                   <Clarification
-                    question={q}
                     index={i + 1}
                     category={category}
                     review={(answer) =>
@@ -417,7 +511,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
                 placeholder="What else do you need to know?"
                 onChange={(e) => {
                   setManual(e.target.value);
-                  if (draft !== null) setStale(true);
+                  invalidate();
                 }}
               />
             </label>
@@ -425,10 +519,19 @@ export function Review({ analysis }: { analysis: Analysis }) {
               Edit project brief <ArrowRightIcon />
             </Button>
           </TabsContent>
-          <TabsContent value="brief">
+          <TabsContent
+            value="brief"
+            onCopy={(event) => {
+              if (!ready) event.preventDefault();
+            }}
+          >
             <div className="row-between">
               <h2>Project brief</h2>
-              <CopyAction label="brief" value={brief} />
+              <CopyAction
+                key={String(ready)}
+                label="brief"
+                value={ready ? shareText : ""}
+              />
             </div>
             <p className="text-sm mt-2 mb-5">
               {draft === null
@@ -443,24 +546,62 @@ export function Review({ analysis }: { analysis: Analysis }) {
                   Requirements changed. Your edits are preserved. Compare the
                   latest draft before sharing.
                 </p>
-                <details className="my-3">
+                <details
+                  className="my-3"
+                  open={compared}
+                  onToggle={(e) => setCompared(e.currentTarget.open)}
+                >
                   <summary>Compare updated draft</summary>
                   <p className="whitespace-pre-wrap">{generated}</p>
                 </details>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setStale(false)}
-                >
-                  Mark changes reviewed
-                </Button>
               </div>
             )}
+            <div role="status" className="revision" data-approved={ready}>
+              <strong>
+                {ready ? "Approved for sharing" : "Review before sharing"}
+              </strong>
+              <p>
+                {ready
+                  ? "Copy and print include the checklist. Edits reset approval."
+                  : "Check edits and deliverables yourself. Approve to unlock copy and print."}
+              </p>
+              {stale && !compared && (
+                <p>
+                  Open the comparison to review the latest changes before
+                  approval.
+                </p>
+              )}
+              {oldTerms.length > 0 && (
+                <p role="alert">
+                  Remove outdated wording or rebuild the draft ·{" "}
+                  {oldTerms.join(" · ")}
+                </p>
+              )}
+              {!ready && (
+                <Button
+                  size="sm"
+                  disabled={
+                    !brief.trim() || !!oldTerms.length || (stale && !compared)
+                  }
+                  onClick={() => {
+                    setApproved(true);
+                    setStale(false);
+                  }}
+                >
+                  Approve brief
+                </Button>
+              )}
+            </div>
+            {taskText && !preview && (
+              <details className="mb-4 text-sm">
+                <summary>
+                  Checklist included in export ({checklist.length})
+                </summary>
+                <p className="whitespace-pre-wrap">{taskText}</p>
+              </details>
+            )}
             <div className="doc-bar">
-              <span>
-                BriefReady
-                <b className="hidden sm:inline font-normal"> / Document</b>
-              </span>
+              <span>{preview ? "Export preview" : "Edit draft"}</span>
               <button
                 aria-pressed={preview}
                 onClick={() => setPreview(!preview)}
@@ -469,15 +610,16 @@ export function Review({ analysis }: { analysis: Analysis }) {
               </button>
             </div>
             {preview ? (
-              <DocumentText text={brief} />
+              <DocumentText text={shareText} />
             ) : (
               <textarea
                 className="draft"
                 aria-label="Project brief"
                 value={brief}
-                rows={17}
+                rows={15}
                 onChange={(e) => {
                   setPrinted(false);
+                  setApproved(false);
                   setDraft(e.target.value);
                 }}
               />
@@ -485,7 +627,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
             <div className="row-between mt-4">
               <Button
                 variant="outline"
-                disabled={!brief.trim() || stale}
+                disabled={!ready}
                 onClick={() => {
                   window.print();
                   setPrinted(true);
@@ -503,6 +645,8 @@ export function Review({ analysis }: { analysis: Analysis }) {
                       "Replace your edits with the current requirements?",
                     )
                   ) {
+                    setApproved(false);
+                    setPrinted(false);
                     setDraft(null);
                     setStale(false);
                   }
@@ -529,9 +673,7 @@ export function Review({ analysis }: { analysis: Analysis }) {
             }
             linked={
               linked.length > 1
-                ? rows
-                    .filter((r) => linked.includes(r.id))
-                    .map((r) => r.statement)
+                ? rows.filter((r) => linked.includes(r.id)).map((r) => r)
                 : undefined
             }
             onClose={() => setEditor(null)}
@@ -541,18 +683,12 @@ export function Review({ analysis }: { analysis: Analysis }) {
       </div>
       <article className="brief-print">
         <PrintBrand />
-        <DocumentText text={brief} />
-        {checklist.length > 0 && (
-          <>
-            <h2>Deliverables</h2>
-            <ul>
-              {checklist.map((r) => (
-                <li key={r.id}>
-                  {completed.includes(r.id) ? "[x]" : "[ ]"} {r.statement}
-                </li>
-              ))}
-            </ul>
-          </>
+        {ready ? (
+          <DocumentText text={shareText} />
+        ) : (
+          <p>
+            Printing locked. Review and approve this revision in BriefReady.
+          </p>
         )}
       </article>
     </>

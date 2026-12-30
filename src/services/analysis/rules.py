@@ -39,12 +39,12 @@ INSTRUCTION = re.compile(
 )
 NEGATIVE = re.compile(
     r"\b(?:no(?! later| more| less| earlier)|never|without|not(?! only| later| more| less)|"
-    r"don['’]t|doesn['’]t|won['’]t|can['’]t|exclude[ds]?|exclusions?|excluding|avoid|omit|"
+    r"(?:do|does|did|wo|ca|is|are|was|were|should|would|could|must|has|have)n['’]t|cannot|nahi|no longer|withdrawn|cancelled|canceled|drop|exclude[ds]?|exclusions?|excluding|avoid|omit|"
     r"out of scope|forbidden|prohibited|unnecessary|remove|skip)\b",
     re.IGNORECASE,
 )
 CONDITIONAL = re.compile(
-    r"\b(?:if|unless|provided that|subject to|depending on|assuming|contingent on|only when|budget permitting|when funds allow)\b",
+    r"\b(?:if|unless|provided that|subject to|depending on|assuming|contingent on|only when|budget permitting|when funds allow|only (?:after|once|upon|with)|once (?:the )?(?:client|board|team|committee|funding|legal)|(?:after|upon|pending|requires?) (?:[\w-]+ ){0,3}(?:approval|consent|funding|sign.off)|once approved)\b",
     re.IGNORECASE,
 )
 OPTIONAL = re.compile(
@@ -64,8 +64,8 @@ MONEY = re.compile(
     re.IGNORECASE,
 )
 DATE = re.compile(
-    r"\b(?:deadline|due|timeline|asap|launch date|delivery date|by (?:next |this )?[a-z]+day|"
-    r"\d+\s*(?:business |working )?(?:days?|weeks?|months?)|tomorrow|next week|"
+    r"\b(?:date|deadline|due|timeline|asap|launch date|delivery date|(?:by|on) (?:next |this )?[a-z]+day|"
+    r"\d+\s*(?:business |working )?(?:days?|weeks?|months?|din)|tomorrow|next week|"
     r"\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+\d{1,2}|"
     r"\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b",
     re.IGNORECASE,
@@ -74,7 +74,7 @@ ACCEPTANCE = re.compile(
     r"\b(?:acceptance|accepted (?:when|if)|sign[- ]?off|done when|definition of done|passes? (?:all|the)|approved when)\b",
     re.IGNORECASE,
 )
-ACTION = r"print(?=\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:posters?|flyers?|brochures?|copies)\b)|export|import|track|show|record|book|arrange|rebuild|build|make|create|design|develop|deliver|produce|add|include|implement|support|launch|redesign|write|prepare|organize|plan|set up|integrate|translate|edit|draft|ship|enable|allow|provide|need|want|require|send|supply"
+ACTION = r"replace|refresh|reserve|coordinate|hide|scan|break down|pull|print(?=\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:posters?|flyers?|brochures?|copies)\b)|export|import|track|show|record|book|arrange|rebuild|build|make|create|design|develop|deliver|produce|add|include|implement|support|launch|redesign|write|prepare|organize|plan|set up|integrate|translate|edit|draft|ship|enable|allow|provide|need|want|require|send|supply"
 DIRECT = re.compile(
     rf"^(?:please\s+)?(?:{ACTION})\b|\b(?:needs?|requires?|required|mandatory|wants?|must|should|shall|would like|looking for|has to|will include|will have|deliverables?|features?)\b",
     re.IGNORECASE,
@@ -82,7 +82,7 @@ DIRECT = re.compile(
 FEATURE = re.compile(
     r"\b(?:websites?|web apps?|apps?|applications?|logos?|pages?|screens?|"
     r"forms?|payments?|checkout|login|logins|sign[- ]?in|auth(?:entication)?|signup|registration|"
-    r"chatbots?|analytics|tracking|reports?|dashboards?|menus?|catalogs?|listings?|"
+    r"maps?|banners?|icons?|directories|directory|chatbots?|analytics|tracking|reports?|dashboards?|menus?|catalogs?|listings?|"
     r"notifications?|integration|newsletters?|posters?|emails?|posts?|campaigns?|workshops?|"
     r"brochures?|exports?|search|bookings?|videos?|flyers?|api|prototypes?|wireframes?)\b",
     re.IGNORECASE,
@@ -98,11 +98,12 @@ CREATE_OBJECT = re.compile(
     re.IGNORECASE,
 )
 QUALITATIVE = re.compile(
-    r"\b(?:should|must|needs? to|has to|want it to) (?:be (?!(?:able to|under|below|above|at least|delivered|provided|completed|ready by|approved|included|excluded)\b)|look |feel |sound )[a-z]+|"
+    r"\b(?:should|must|needs? to|has to|want it to) (?:be (?!(?:able to|under|below|above|at least|delivered|provided|completed|ready by|approved|vegan|vegetarian|gluten.free|included|excluded)\b)|look |feel |sound )[a-z]+|"
+    r"\b(?:muted|subtle|pastel|earthy|dramatic|luxurious|upbeat|cheerful|calm|bright|restrained|light|dark) (?:colou?rs?|tones?|palette|vibe|style|aesthetic|theme|voice)\b|"
     r"\b(?:looks|feels|sounds) (?:more |less )?[a-z]+|"
     r"\b(?:tone|voice|aesthetic|style|vibe|mood|palette|typography) (?:is |should |must |needs? |feels? |sounds? )|"
     r"\b(?:look|feel|tone|style|aesthetic|vibe|mood|palette) (?:for|on|of)\b|"
-    r"^(?:please )?(?:make|keep) (?:it|this|the [\w-]+) (?!in |by |with |for |using )[a-z]+|"
+    r"^(?:please )?(?:make|keep) (?:it|this|the [\w-]+) (?!in |by |with |for |using |under |below |above )[a-z]+|"
     r"\b(?:as (?:fast|secure|small|cheap) as possible|lots of|many|a lot of|large numbers of|as appropriate|under heavy load|where feasible)\b",
     re.IGNORECASE,
 )
@@ -110,7 +111,7 @@ PLATFORM = re.compile(
     r"\b(?:android|ios|windows|macos|linux|web only|mobile only)\b", re.IGNORECASE
 )
 TECH = re.compile(
-    r"\b(?:preserve|use|using|built (?:with|in)|hosted on|stack|technology|compatible|gdpr|wcag|react|wordpress|python|shopify|figma|sql|next\.js)\b",
+    r"\b(?:must be approved|vegan|vegetarian|gluten.free|keep all|pull .*?from|svg|png|pdf|preserve|use|using|built (?:with|in)|hosted on|stack|technology|compatible|gdpr|wcag|react|wordpress|python|shopify|figma|sql|next\.js)\b",
     re.IGNORECASE,
 )
 DESIGN = re.compile(
@@ -120,13 +121,13 @@ DESIGN = re.compile(
 # Split independent statements, keeping decimal points, dates and compound qualifiers.
 SENTENCE = re.compile(r"(?<=[.!?])(?=\s|$)|[;\r\n]+")
 JOIN = re.compile(
-    r"(?<!\s)\s+(?:but|however|and|also|with)\s+|,\s+(?!\d{4}\b)(?:and\s+)?|"
+    r"(?<!\s)\s+(?:but|however|and|also|with)\s+|,\s+(?!\d{4}\b)(?:(?:and|but|however)\s+)?|"
     r"(?<!\s)\s+(?=without\b|excluding\b|by (?:\d|[a-z]+day|[a-z]+ \d)|"
     r"within \d|in \d+ (?:days?|weeks?|months?)|for (?:[$€₹£]|a budget|android\b|ios\b|windows\b|linux\b)|using\b)",
     re.IGNORECASE,
 )
 CONTEXT = re.compile(
-    r"\b(?:used to|already|existing|currently|previously|last year|example|e\.g\.|instead of|rather than|decide later|not sure|not decided|not yet|no decision|no idea|not confirmed|no plans? yet|do not know|don['’]t know|not certain)\b",
+    r"\b(?:used to|already|existing|currently|previously|last year|example|e\.g\.|instead of|rather than|decide later|not sure|not decided|not yet|not agreed|not set|haven['’]t agreed|isn['’]t clear|no agreement|current system|no action needed|no decision|no idea|not confirmed|no plans? yet|do not know|don['’]t know|not certain)\b",
     re.IGNORECASE,
 )
 INDEPENDENT = re.compile(
@@ -149,6 +150,12 @@ def project_category(hint: str, text: str) -> ProjectCategory:
 def kind(text: str) -> str:
     if re.match(
         r"^(?:please )?target (?:[\w-]+ ){0,3}(?:students|parents|readers|families|professionals|customers|businesses|founders|teens|adults)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return "constraint"
+    if re.search(
+        r"\b(?:expects?|requires?) .*(?:english|french|spanish|bilingual|languages?)\b",
         text,
         re.IGNORECASE,
     ):
@@ -179,6 +186,12 @@ def kind(text: str) -> str:
 
 
 def qualifier(text: str) -> str:
+    if re.search(
+        r"\b(?:not optional|not excluded|not sure|no later decision|not unnecessary|no need to (?:remove|exclude)|no fewer than)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return "unknown"
     if CONTEXT.search(text):
         return "unknown"
     if OPTIONAL.search(text):
@@ -239,7 +252,7 @@ def clauses(text: str) -> Iterator[tuple[int, int, bool]]:
         independent = INDEPENDENT.match(after)
         if (
             shared_modifier
-            and not re.match(r"but|however", match.group().strip(), re.IGNORECASE)
+            and not re.search(r"but|however", match.group().strip(), re.IGNORECASE)
             and (not independent or qualifier(before) != "required")
         ):
             continue
@@ -256,11 +269,14 @@ def clauses(text: str) -> Iterator[tuple[int, int, bool]]:
         ):
             if (
                 not independent
-                or CONDITIONAL.search(before)
+                or (
+                    CONDITIONAL.search(before)
+                    and not re.search(r"but|however", match.group(), re.IGNORECASE)
+                )
                 or ACCEPTANCE.search(before)
                 or (
                     NEGATIVE.search(before)
-                    and not re.match(
+                    and not re.search(
                         r"(?:but|however)", match.group().strip(), re.IGNORECASE
                     )
                     and not NEGATIVE.search(after)
@@ -323,6 +339,12 @@ def extract(source: str) -> Iterator[Requirement]:
         base = last
         last = boundary.end() if boundary else end
         text = raw.strip(" \t•-*!.")
+        if re.fullmatch(
+            r"(?:hi|hello|thanks(?: for .*)?|just checking in|no action needed)(?:, thanks for .*)?",
+            text,
+            re.IGNORECASE,
+        ):
+            continue
         if not text or INSTRUCTION.search(text) or not re.search(r"\w", text):
             continue
         base += raw.index(text)
@@ -341,6 +363,18 @@ def extract(source: str) -> Iterator[Requirement]:
             [(0, len(text), False)]
             if text.endswith("?")
             or "\n" in text
+            or re.search(
+                r"\b(?:and|,) .+ (?:is|are) (?:not |no longer )?(?:required|needed|optional|excluded)$",
+                text,
+                re.IGNORECASE,
+            )
+            and qualifier(text) != "required"
+            or re.search(
+                r"\b(?:and|with)\b.*\b(?:only after|only if|unless|if approved|if funded|pending approval|after approval)\b",
+                text,
+                re.IGNORECASE,
+            )
+            and not re.search(r"\b(?:but|however)\b", text, re.IGNORECASE)
             or re.match(r"^(?:only )?(?:if|unless|optional)\b", text, re.IGNORECASE)
             else clauses(text)
         )
@@ -360,6 +394,22 @@ def extract(source: str) -> Iterator[Requirement]:
             ):
                 category = "other"
             vague = list(VAGUE.finditer(chunk))
+            if (
+                scope == "required"
+                and category in {"budget", "timeline"}
+                and re.search(
+                    r"\b(?:now|changed? to|moved to|revised to|instead|was)\b",
+                    chunk,
+                    re.IGNORECASE,
+                )
+            ):
+                amounts = re.findall(
+                    r"[$€₹£]\s*\d+|\b\d+\s*(?:days?|weeks?|months?)|\b[a-z]+day\b",
+                    chunk,
+                    re.IGNORECASE,
+                )
+                if len(amounts) > 1 or re.search(r"\bwas\b", chunk, re.IGNORECASE):
+                    scope = "unknown"
             if scope != "required":
                 question = None
                 if scope != "excluded" or "?" in chunk:
@@ -367,6 +417,8 @@ def extract(source: str) -> Iterator[Requirement]:
                         question = f"Who will verify the condition for “{chunk[:85]}”, and when?"
                     elif scope == "optional":
                         question = f"Should we include “{chunk[:85]}” now or price it separately?"
+                    elif category == "timeline":
+                        question = "What is the agreed delivery date?"
                     elif category == "budget":
                         question = "What budget range can we use for the estimate?"
                     else:
@@ -426,6 +478,11 @@ def extract(source: str) -> Iterator[Requirement]:
                 implied
                 or DIRECT.search(chunk)
                 or category not in {"functional", "other"}
+                or re.fullmatch(
+                    r"(?:landing page|[\w -]+ app) (?:pls|please|chahiye)",
+                    chunk,
+                    re.IGNORECASE,
+                )
                 or FEATURE.fullmatch(chunk)
                 or re.fullmatch(
                     r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) [a-z]+",
@@ -434,6 +491,16 @@ def extract(source: str) -> Iterator[Requirement]:
                 )
                 and FEATURE.search(chunk)
             )
+            if (
+                re.search(
+                    r"\b(?:actually|revised|instead|correction|changed to)\b",
+                    chunk,
+                    re.IGNORECASE,
+                )
+                and re.search(r"\d+ [a-z]+", chunk, re.IGNORECASE)
+                and FEATURE.search(chunk)
+            ):
+                concrete = True
             if re.fullmatch(
                 rf"(?:please )?(?:{ACTION}|we need|i need|deliverables?|features?)[: ]*",
                 chunk,

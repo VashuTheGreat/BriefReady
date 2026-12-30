@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Release feature freeze · branch `feat/siddharth-round2` · commit `ec30362`.
+30 December 2026 · Local competition candidate · branch `feat/siddharth-round2` · base `721a922`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 
@@ -20,9 +20,61 @@ Current status appears first. Phase 0 started at `1883d2d`.
 | 3.3 | Verified locally | Separate answer analysis, explicit scope approval, human provenance and retained original evidence. |
 | 3.4 | Verified locally | Chrome print styles and PDF generation with current edited text and checklist. |
 | 4.1 | Locally verified | Legacy isolation, stateless startup, request limits, consent, proxy, CSP, headers and logging. Hosting controls outstanding. |
-| 4.2, 4.3 | Verified locally | 20 labelled synthetic scenarios, all eight categories. AI opt-in comparison limited to fallback. |
+| 4.2, 4.3 | Verified locally | Four synthetic cohorts, all eight categories. Three paired reviews accepted. 12 live G-Eval batches completed after the earlier 404. |
 | 4.4 | Materials prepared | Consent, timed tasks, questionnaire and blank template ready. Zero participants recorded. |
-| 5.1, 6.1, 6.2 | Planned | No deployment or submission performed. |
+| 5.1, 6.1, 6.2 | Pending review | Local demo, report and source snapshot prepared. No deployment or submission performed. |
+
+## Semantic evaluation · 30 December 2026
+
+- Task 4.3. Used all 12 approved Groq evaluator requests on nine synthetic cases. [Scores and limitations](EVALUATION_AND_RESEARCH.md#deepeval-semantic-review--30-december-2026) cover four custom G-Eval criteria, matched rules and assisted outputs and six rules challenges. All batches met 0.80. No new product inference or independent holdout. Earlier deterministic results preserved.
+- Tasks 4.2 and 4.3. 114 checks passed locally. The 68 Python tests include 12 evaluation tests. Pytest repeated the same suite with 85 subtests. Frontend passed 13 unit and 33 production Playwright tests including semantic views at 320, 390 and 1440 px. TypeScript, ESLint, Ruff and production build passed. Research and hosted verification remain pending.
+
+## Final polish · 30 December 2026
+
+- Tasks 3.1–3.4. Shortened the mobile answer review, kept the decision button in view, restored focus from the evidence panel and clarified checklist inclusion and approval. First-run results lead the dashboard with expandable scoring details.
+- Tasks 4.1–4.3. All 110 existing checks plus one new mobile regression passed. Python unittest and pytest each exercised the same 66 tests. Pytest also reported 85 subtests. Frontend units 13/13 and production Playwright 32/32 in 40.1 seconds. Eight widths, 12 axe scans without reported violations. Build, TypeScript, ESLint, Ruff and whitespace checks passed. Regression coverage includes scope polarity, retractions, disputed counts, conditionals, stale clipboard and native print, and all 150 lines of the long PDF.
+- Task 4.3. Groq evaluator configuration corrected and 12 SDK mock checks passed offline. No new external inference or evaluator scores. See [evaluation](EVALUATION_AND_RESEARCH.md#evaluator-configuration-review--30-december-2026).
+- Tasks 5.1–6.2. Production captures under ignored `frontend/tests/artifacts/polish/`. Local review materials under ignored `submission-local/final/`. Public checks in [deployment handoff](API_CONTRACT.md#single-host-release-check) await approval. No public deployment, external submission or new research findings.
+
+## Competition release sprint · 30 December 2026
+
+- Tasks 2.2–3.4. Fixed negative contractions, contrast boundaries, conditional dependencies, withdrawn items, disputes over quantities, budget and dates, and duplicate task wording. Require human resolution. Brief, clipboard, preview and print share a revision with an attached checklist. Manual edits survive review changes. Reopen comparison before approval. Literal wording checks cannot prove that a paraphrase is safe.
+- Tasks 4.1–4.3. Python 3.14 unittest and pytest each ran the same 66 tests successfully, with 85 pytest subtests. Ruff, TypeScript, ESLint, 13 frontend unit tests, production webpack build and Git whitespace checks passed. Next 16.5.3 Turbopack served /evaluation with HTTP 200. Credential-free production Chrome passed 31/31 in 38.1 seconds. An automated two-request journey took 1,543 ms. See [measurements](EVALUATION_AND_RESEARCH.md#release-measurements--30-december-2026) for the four datasets, all historical failures, three approved Groq analyses, and one failed judge call. No further inference authorized.
+- Browser iterations. Updated the example journey after replacing the landing sample. Condensed mobile input and consent, removed a premature back link and refined question and revision emphasis. Scoped comparison tests to the expanded panel. Verified the four-page print output includes all 150 lines after correcting a screen-media test override. A nonstandard CSS zoom simulation stalled on dialog activation. Actual 200% root text scaling and a 640 × 450 effective viewport both completed approval. No full screen-reader or physical-device certification.
+- Production captures at 320, 375, 390, 768, 820, 1024, 1440 and 1920 CSS pixels. Twelve axe scans at 1440 and 390 had zero reported violations. The final screenshots, empty/loading/error states and PDFs are ignored under `frontend/tests/artifacts/finalSprint/`. Mobile question lists and evaluation remain long. Local font preload reduced summed initial landing layout shifts from 0.131 to 0.0002 in two isolated samples. Homepage, workspace and evaluation returned 200 with script transfer sizes 258,298 / 213,536 / 159,781 bytes and zero third-party requests. Static output about 1.7 MiB. Lighthouse unavailable. These are local samples, not field performance estimates.
+- Security smoke. V1 isolation, no DB startup, strict consent, malformed requests, no-store responses, CORS, CSP, peer limits, AI slots, inert HTML, prompt filtering and browser storage checks passed. A double-click issued one POST. Eight additional synthetic spot checks kept withdrawn, excluded, disputed and conditional items out of automatic tasks. Host-level HTTPS, origin ACLs, shared limits, retention and logging remain unverified.
+- Tasks 4.4–6.2. No verified human participants. Updated the blank study sheet. Team-reported contributions and implementation AI disclosure are in README. Local review bundle under ignored `submission-local/`. Recorded demo before the final display font preload. Verify roles, licensing, eligibility, deadline and organizer-specific fields before publication.
+
+### Requirement traceability and release decision
+
+| Official or proposal requirement | Local evidence | Status |
+|---|---|---|
+| Core paste, review, resolve and copy, proposal pp. 1 and 3 | Workspace, v2 engine, independent questions, editable brief, approval and export browser journeys | Verified locally, human checking essential |
+| Problem research and 5–8 professional interviews, p. 2 | Context in proposal, consent protocol and blank template | Interviews and recurring field findings pending |
+| 12–20 requests, paired time and clarity, pp. 2 and 5 | Labelled synthetic sets and counterbalanced study plan | Automated evaluation complete, manual comparison absent |
+| Illustrative website request and missing decisions, p. 3 | Judge case 1, exact vague quotes, visitor actions, pages, cost, schedule and ownership | Verified locally |
+| Stack, schema, length, exact offsets, optional AI, conflict prioritization and fallback, p. 4 | Typed Next client, FastAPI, Pydantic, LangGraph, provider and security tests | Local pass, no measured AI quality gain |
+| Original improvement 1, p. 5 | Unicode tests, source and archive highlighting, first lock 60/60 exact | Verified locally |
+| Original improvement 2, p. 5 | Conflict selection and custom decisions, linked priority questions and multiple replies | Verified with limits, first lock 5/6 conflicts |
+| Original improvement 3, p. 5 | Review, rejection, keyboard copy, checklist and native print tests | Verified locally, arbitrary edits remain human responsibility |
+| Accuracy goals and failure analysis, p. 5 | Dashboard and frozen lock, first recall 91.8%, three unsupported confirmations | Safety goal missed on first run, inspected replay only |
+| Privacy, consent, accessibility and content handling, pp. 4–5 | Security suite, eight widths, keyboard and axe | Hosting verification and human validation pending |
+| Build window, individual roles, reuse, architecture, libraries and disclosures, pp. 4–5 | Git, README, API controls, report | Member sign-off and event window confirmation pending |
+| Judge-accessible GitHub and working delivery, pp. 4–5 | Public older branch plus candidate package and local video | Updated public source, deployment and submission pending |
+| Separate future improvements | [Three proposals](MASTER_PLAN.md#scope-and-scoring) with technical tests | Proposed only |
+
+### Simulated judging after the sprint
+
+| Area | Strict | Reasonable | Best case | Reasons for deductions |
+|---|---:|---:|---:|---|
+| Workflow / 30 | 25 | 27 | 28 | Combined preview and deadline, heuristic scope matching, manual reconciliation |
+| Depth and reliability / 25 | 19 | 21 | 23 | First-run scope errors, no successful external evaluator or hosted checks |
+| Plan / 20 | 14 | 15 | 16 | No participants, paired timing, clarity data or live deployment |
+| Improvements / 15 | 12 | 13 | 14 | Three original demos and three future proposals, limited external evidence and untested approval architecture |
+| Usability / 10 | 7 | 8 | 9 | Long mobile review, multi-step approval, limited assistive-technology evidence |
+| Total | 77 | 84 | 90 | Baseline 69 / 78 / 84. Conditional on judge access. No ranking prediction. |
+
+Conditional go for a supervised local demonstration. Hold public release until the access and privacy gates pass. Suggested PR from `feat/siddharth-round2` to `main` after review, titled “Reconcile disputed scope and protect reviewed brief exports”. Include the verification above, fresh failures, current limitations and rollback instructions. No remote actions or submission authorized.
 
 ## Release correction and feature freeze · 30 December 2026
 

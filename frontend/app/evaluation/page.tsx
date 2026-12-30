@@ -3,7 +3,12 @@ import { ArrowRight } from "lucide-react";
 import data from "@/lib/evaluation-results.json";
 export const metadata = { title: "Evaluation" };
 const {
-  developmentPostCorrection: rules,
+  semantic,
+  locked: rules,
+  lockedReplay: replay,
+  releaseDevelopment,
+  releaseReplay,
+  audit,
   rules: baseline,
   holdout,
   postCorrection: corrected,
@@ -87,25 +92,21 @@ const measures = [
 export default function Evaluation() {
   return (
     <main className="wrap report" id="main">
-      <div className="kicker">
-        Evaluation · {data.date} · Dataset {data.version}
-      </div>
+      <div className="kicker">Evaluation · {rules.date} · Rules only</div>
       <h1>
-        How closely does the brief <br />
-        follow the <em>source?</em>
+        How accurate was the <em>first run?</em>
       </h1>
       <p className="lede">
-        Our team labelled {rules.n} synthetic development requests and{" "}
-        {holdout.n} separate holdout requests across all eight categories. The
-        development results below include tuning. On the first holdout run,
-        recall fell to {holdout.percent.recall}%, below our 80% target.
+        We labelled {rules.n} synthetic requests across eight categories before
+        testing. All {c.offsets} quotes matched the source, but the engine
+        accepted two conflicting counts and a colour preference.
       </p>
       <dl className="score-strip">
         {[
           ["Precision", p.precision + "%"],
           ["Recall", p.recall + "%"],
           ["F1 score", p.f1 + "%"],
-          ["Unsupported", c.unsupported + " / " + c.confirmed],
+          ["Unsupported claims", c.unsupported + " / " + c.confirmed],
         ].map(([key, value]) => (
           <div key={key}>
             <dt>{key}</dt>
@@ -115,7 +116,7 @@ export default function Evaluation() {
       </dl>
       <section>
         <aside>
-          <span className="report-index">01 / Development set</span>
+          <span className="report-index">01 / First run</span>
           <h2>Evidence &amp; scope</h2>
           <p>
             Targets were at least 80% recall, exact quotes and zero unsupported
@@ -124,198 +125,234 @@ export default function Evaluation() {
         </aside>
         <div>
           <p>
-            All {c.confirmed} confirmations had labelled support. All{" "}
-            {c.checklist} checklist entries matched required, confirmed items.
-            The F1 score balances precision and recall.
+            <strong>
+              {c.invalid} of {c.checklist} tasks were invalid.
+            </strong>{" "}
+            A separate finding combined a preview and its deadline. We counted
+            it as unmatched and excluded it from the unsupported count.
           </p>
-          <div className="metrics">
-            {measures.map(([label, value, n, d, definition]) => (
-              <details key={label}>
-                <summary>
-                  <span>{label}</span>
-                  <span>
-                    {n} / {d}
-                  </span>
-                  <b>{value}%</b>
-                </summary>
-                <p>{definition}</p>
-              </details>
-            ))}
-          </div>
-          <p>
-            Each finding must cover one distinctive source anchor at its
-            labelled position. Shorter spans match first. Duplicate, ambiguous
-            or unmatched findings receive no credit. Median latency was{" "}
-            {rules.median_ms} ms and p95 was {rules.p95_ms} ms across one
-            in-process API pass, including validation.
-          </p>
+          <details className="breakdown">
+            <summary>
+              Inspect all {measures.length} measures and scoring rules
+            </summary>
+            <div className="metrics">
+              {measures.map(([label, value, n, d, definition]) => (
+                <details key={label}>
+                  <summary>
+                    <span>{label}</span>
+                    <span>
+                      {n} / {d}
+                    </span>
+                    <b>{value}%</b>
+                    <meter aria-label={label} min="0" max="100" value={value} />
+                  </summary>
+                  <p>{definition}</p>
+                </details>
+              ))}
+            </div>
+            <p>
+              Each finding must cover one distinctive source anchor at its
+              labelled position. Shorter spans match first. Duplicate, ambiguous
+              or unmatched findings receive no credit. Median latency was{" "}
+              {rules.median_ms} ms and p95 was {rules.p95_ms} ms across one
+              in-process API pass, including validation.
+            </p>
+          </details>
         </div>
       </section>
       <section>
         <aside>
-          <span className="report-index">02 / Original holdout</span>
+          <span className="report-index">02 / Regression</span>
           <h2>Where rules fall short</h2>
           <p>
-            First run on {holdout.n} new synthetic requests. Labels were frozen
-            before scoring. Our team authored both sets. External validation is
-            pending.
+            All four sets have now been inspected. Counts below use rules only.
+            These are team-authored synthetic examples, with no independent
+            external validation.
           </p>
         </aside>
         <div>
+          <h3>What changed?</h3>
           <p>
-            This table preserves the first results, before we used the failures
-            to correct the engine. Both runs use the same scoring rules.
+            The first run accepted both three and five illustrations. Count
+            disagreements now require a human choice. The colour preference
+            remains open. The combined preview and date still miss two labels.
           </p>
           <table>
-            <caption>First run · rules only</caption>
+            <caption>Inspected cases · matches, questions and safety</caption>
             <thead>
               <tr>
-                <th>Measure</th>
-                <th>Count</th>
-                <th>Rate</th>
+                <th>Set</th>
+                <th>Recall</th>
+                <th>Relevant</th>
+                <th>Invalid tasks</th>
               </tr>
             </thead>
             <tbody>
-              {[
-                ["Precision", h.tp, h.predicted, holdout.percent.precision],
-                ["Recall", h.tp, h.expected, holdout.percent.recall],
-                ["F1", 2 * h.tp, h.expected + h.predicted, holdout.percent.f1],
-                ["Exact quotes", h.quotes, h.predicted, holdout.percent.quote],
+              {(
                 [
-                  "Valid offsets",
-                  h.offsets,
-                  h.predicted,
-                  holdout.percent.offset,
-                ],
-                [
-                  "Aligned spans",
-                  h.aligned,
-                  h.predicted,
-                  holdout.percent.aligned_offset,
-                ],
-                [
-                  "Scope qualifiers",
-                  h.scope,
-                  h.aligned,
-                  holdout.percent.qualifier,
-                ],
-                [
-                  "Unsupported",
-                  h.unsupported,
-                  h.confirmed,
-                  holdout.percent.unsupported_rate,
-                ],
-                [
-                  "Invalid tasks",
-                  h.invalid,
-                  h.checklist,
-                  Number(((100 * h.invalid) / h.checklist).toFixed(2)),
-                ],
-                [
-                  "Conflict precision",
-                  h.detected,
-                  h.flagged,
-                  holdout.percent.conflict_precision,
-                ],
-                [
-                  "Conflict recall",
-                  h.detected,
-                  h.conflicts,
-                  holdout.percent.conflict_recall,
-                ],
-                ["Critical gaps", h.covered, h.gaps, holdout.percent.missing],
-                [
-                  "Question relevance",
-                  h.relevant,
-                  h.questions,
-                  holdout.percent.relevance,
-                ],
-              ].map(([label, n, d, value]) => (
-                <tr key={label}>
-                  <th>{label}</th>
+                  ["Lock replay", replay],
+                  ["Judge", audit],
+                  ["Holdout", releaseReplay],
+                  ["Dev", releaseDevelopment],
+                ] as const
+              ).map(([name, set]) => (
+                <tr key={name}>
+                  <th>
+                    {name} · {set.n}
+                  </th>
                   <td>
-                    {n}/{d}
+                    {set.counts.tp}/{set.counts.expected}
                   </td>
-                  <td>{value}%</td>
+                  <td>
+                    {set.counts.relevant}/{set.counts.questions}
+                  </td>
+                  <td>
+                    {set.counts.invalid}/{set.counts.checklist}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p>
-            “Make the voice friendly” became a mandatory task despite its
-            subjective wording. Two further confirmations needed manual review.
-            One combined a website and archive in one span. The other repeated a
-            platform already covered by the app request.
+            The lock replay found {replay.counts.detected}/
+            {replay.counts.conflicts} conflict pairs with{" "}
+            {replay.counts.unsupported}/{replay.counts.confirmed} aligned
+            confirmations flagged. Questions reached {replay.counts.asked_gaps}/
+            {replay.counts.gaps} annotated gaps. The judge set reached{" "}
+            {audit.counts.asked_gaps}/{audit.counts.gaps}. Judge anchors were
+            added after inspection.
           </p>
-          <h3>Post-correction · previously inspected cases</h3>
-          <p>
-            We left the tone open for clarification and split the website and
-            archive into separate tasks. On the same {corrected.n} cases the
-            rubric flagged {corrected.counts.unsupported}/
-            {corrected.counts.confirmed} unsupported confirmations and{" "}
-            {corrected.counts.invalid}/{corrected.counts.checklist} invalid
-            tasks. The extra platform finding still needs review.
-          </p>
-          <p>
-            Precision was {corrected.percent.precision}%, recall{" "}
-            {corrected.percent.recall}% and F1 {corrected.percent.f1}%. These
-            results measure regression on known examples. Independent validation
-            of the correction is pending.
-          </p>
+          <details>
+            <summary>Historical holdout · first run and earlier repair</summary>
+            <p>
+              The initial {holdout.n} cases scored {h.tp}/{h.expected} recall,{" "}
+              {h.unsupported}/{h.confirmed} unsupported and {h.invalid}/
+              {h.checklist} invalid tasks. The first repair achieved{" "}
+              {corrected.percent.recall}% recall with{" "}
+              {corrected.counts.relevant}/{corrected.counts.questions} relevant
+              questions. The current holdout replay still extracts one redundant
+              platform.
+            </p>
+          </details>
         </div>
       </section>
       <section>
         <aside>
           <span className="report-index">03 / Opt-in review</span>
-          <h2>When AI fell back</h2>
-          <p>{data.model}</p>
+          <h2>What did AI change?</h2>
+          <p>Groq · openai/gpt-oss-120b</p>
         </aside>
         <div>
+          <h3>Three paired requests</h3>
           <p>
-            In the earlier benchmark we selected eight cases in advance. Five
-            structured returns failed review. Groq rate-limited the sixth
-            request (HTTP 429), so we stopped. All six used rules fallback. No
-            AI-assisted accuracy estimate is available.
+            All three reviews passed validation. Rules and assisted mode each
+            matched 13/13 labels with identical drafts. Median engine time rose
+            from 1.14 ms to 1,704.79 ms. This small check provides no evidence
+            of better extraction.
           </p>
-          <table>
-            <caption>Same six requests · {data.attempted.join(", ")}</caption>
+          <p>
+            Previously five structured responses failed review and a sixth hit a
+            quota limit. All {optIn.n} fell back to rules. Median API latency
+            was {optIn.median_ms} ms versus {paired.median_ms} ms without AI.
+            Exact historical rejection reasons were unavailable.
+          </p>
+        </div>
+      </section>
+      <section id="semantic" aria-labelledby="semantic-heading">
+        <aside>
+          <span className="report-index">04 / Semantic review</span>
+          <h2 id="semantic-heading">DeepEval</h2>
+          <p>{semantic.model} · Groq</p>
+          <p>
+            Custom G-Eval · {semantic.calls} calls ·{" "}
+            {semantic.tokens.toLocaleString("en-US")} tokens
+          </p>
+        </aside>
+        <div>
+          <h3>Did the brief preserve intent?</h3>
+          <p>
+            We scored the same three requests separately in each mode. Six more
+            rules-only cases tested withdrawals, changing deadlines, conditions
+            and conflicting quantities.
+          </p>
+          <table className="semantic-table">
+            <caption>
+              One score per batch · Pass at {semantic.threshold.toFixed(2)} or
+              higher
+            </caption>
             <thead>
               <tr>
-                <th>Measure</th>
-                <th>Rules</th>
-                <th>Fallback</th>
+                <th scope="col">Criterion</th>
+                <th scope="col">
+                  Rules
+                  <br />n = 3
+                </th>
+                <th scope="col">
+                  AI-assisted
+                  <br />n = 3
+                </th>
+                <th scope="col">
+                  Challenge
+                  <br />n = 6
+                </th>
               </tr>
             </thead>
             <tbody>
-              {(["precision", "recall", "f1"] as const).map((k) => (
-                <tr key={k}>
-                  <th>{k === "f1" ? "F1" : k}</th>
-                  <td>{paired.percent[k]}%</td>
-                  <td>{optIn.percent[k]}%</td>
+              {semantic.metrics.map((metric) => (
+                <tr key={metric.name}>
+                  <th scope="row">{metric.name}</th>
+                  {(["rules", "ai_assisted", "challenge"] as const).map(
+                    (key) => (
+                      <td data-pass={metric[key].passed} key={key}>
+                        {metric[key].score.toFixed(2)}
+                        <small>{metric[key].passed ? "Pass" : "Fail"}</small>
+                      </td>
+                    ),
+                  )}
                 </tr>
               ))}
-              <tr>
-                <th>Median</th>
-                <td>{paired.median_ms} ms</td>
-                <td>{optIn.median_ms} ms</td>
-              </tr>
-              <tr>
-                <th>p95</th>
-                <td>{paired.p95_ms} ms</td>
-                <td>{optIn.p95_ms} ms</td>
-              </tr>
             </tbody>
           </table>
+          <p>{semantic.finding}</p>
+          <details className="semantic-details">
+            <summary>Review the judge’s reasoning and usage</summary>
+            {semantic.metrics.map((metric) => (
+              <div key={metric.name}>
+                <h3>{metric.name}</h3>
+                {(["rules", "ai_assisted", "challenge"] as const).map(
+                  (key, i) => {
+                    const result = metric[key];
+                    return (
+                      <p key={key}>
+                        <strong>
+                          {["Rules", "AI-assisted", "Challenge"][i]}
+                        </strong>{" "}
+                        · {result.prompt + result.completion} tokens ·{" "}
+                        {result.seconds.toFixed(2)} s<br />
+                        {result.reason}
+                      </p>
+                    );
+                  },
+                )}
+              </div>
+            ))}
+          </details>
           <p>
-            The comparison uses the original rules on those six cases. Fallback
-            includes provider wait time. New review checks were tested with
-            mocks only. These results cannot establish an AI advantage.
+            These nine synthetic requests were previously inspected. The paired
+            briefs, tasks and conflict notices were identical. The same model
+            reviewed its own assisted work, so scoring may be biased. No AI
+            advantage is established.
+          </p>
+          <p>
+            DeepEval assesses draft quality after generation. The Evidence Gate
+            checks support for confirmations during analysis. A high batch score
+            cannot certify every claim.
           </p>
         </div>
       </section>
       <section>
         <aside>
-          <span className="report-index">04 / Inspection</span>
+          <span className="report-index">05 / Inspection</span>
           <h2>What we found</h2>
         </aside>
         <div>
@@ -335,24 +372,23 @@ export default function Evaluation() {
             manual review.
           </p>
           <p>
-            Questions tied to labelled decisions rose from{" "}
-            {baseline.counts.relevant}/{baseline.counts.questions} (
-            {baseline.percent.relevance}%) to {c.relevant}/{c.questions} (
-            {p.relevance}%). We removed redundant prompts and made handoff
-            checks more specific. A useful question can still fall outside the
-            labelled topics.
+            Questions linked to annotated decisions increased from{" "}
+            {baseline.counts.relevant}/{baseline.counts.questions} on the
+            original development run to {releaseDevelopment.counts.relevant}/
+            {releaseDevelopment.counts.questions} on that same set. Conflicts
+            come first. A useful prompt may still fall outside the labels.
           </p>
           <h3>Software checks</h3>
           <p>
-            59 backend, 13 frontend and 28 browser tests passed during release
-            verification. These checks cover behavior and security. They do not
-            measure extraction quality or user satisfaction.
+            See the repository’s progress log for dated backend, frontend and
+            production browser runs. These checks cover behavior and security.
+            They do not measure extraction quality or user satisfaction.
           </p>
         </div>
       </section>
       <section>
         <aside>
-          <span className="report-index">05 / Usability</span>
+          <span className="report-index">06 / Usability</span>
           <h2>Human research pending</h2>
         </aside>
         <div>

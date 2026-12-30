@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @theme {
-  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-serif: var(--brief-display), Georgia, serif;
   --font-sans: "Geist Variable", Arial, sans-serif;
   --color-primary: #4338ca;
   --color-primary-foreground: white;
@@ -1384,10 +1384,10 @@ textarea:focus {
 }
 .report {
   max-width: 1020px;
-  padding: 72px 0 100px;
+  padding: 52px 0 80px;
 }
 .report h1 {
-  font-size: clamp(52px, 7vw, 92px);
+  font-size: clamp(42px, 5.4vw, 76px);
   line-height: 1.02;
 }
 .report em,
@@ -1403,8 +1403,8 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border-block: 1px solid #cfcac2;
-  margin-top: 45px;
-  padding: 26px 0;
+  margin-top: 28px;
+  padding: 22px 0;
 }
 .score-strip dd {
   font: 400 clamp(36px, 4vw, 58px)/1.15 var(--font-serif);
@@ -1512,11 +1512,8 @@ textarea:focus {
     padding: 40px 0;
     width: 90%;
   }
-  .report h1 br {
-    display: none;
-  }
-  .report h1 br:after {
-    content: " ";
+  .report .lede {
+    margin: 16px 0;
   }
   .report section {
     display: block;
@@ -1545,5 +1542,275 @@ textarea:focus {
   .metrics summary span + span,
   .report table {
     font-size: 12px;
+  }
+}
+.revision {
+  background: #f4f6ff;
+  border-left: 3px solid var(--color-primary);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+.revision p {
+  margin: 4px 0 10px;
+}
+.revision [role="alert"] {
+  color: #912f18;
+}
+.alternative {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: white;
+  padding: 10px;
+  margin: 8px 0;
+  border: 1px solid #bac3d6;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.alternative[aria-pressed="true"],
+.summary-line button[aria-pressed="true"] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.summary-line button {
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.back-finding {
+  display: none;
+}
+dialog.panel {
+  max-height: 90dvh;
+  overflow: auto;
+}
+
+.requirement.selected > button {
+  padding-left: 10px;
+}
+.document-text h3 {
+  break-after: avoid;
+}
+.document-text p {
+  orphans: 3;
+  widows: 3;
+  overflow-wrap: anywhere;
+}
+@media screen and (max-width: 900px) {
+  .source-sheet:has(mark) .back-finding {
+    display: block;
+    min-height: 40px;
+    color: var(--color-primary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .summary-line {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tools button {
+    min-width: 36px;
+    min-height: 40px;
+  }
+}
+@media print {
+  body:has(.brief-print) dialog,
+  body:has(.brief-print) [role="dialog"] {
+    display: none !important;
+  }
+  .brief-print {
+    color: #141d35;
+    print-color-adjust: exact;
+  }
+  .brief-print .document-text h3 {
+    border-top: 1px solid #dddfea;
+    padding-top: 6pt;
+    margin: 8pt 0 3pt;
+    color: #263a86;
+  }
+  .brief-print .document-text h3[data-open="true"] {
+    color: #874509;
+  }
+}
+@media (max-width: 600px) {
+  .start-grid #request {
+    min-height: 128px;
+    height: 148px;
+  }
+  .start-grid .consent {
+    margin-block: 14px;
+  }
+  .review-grid .source-sheet {
+    padding: 14px;
+  }
+  .source-sheet .original {
+    margin: 8px 0;
+    padding-block: 8px;
+    max-height: 30vh;
+  }
+}
+.metrics meter {
+  grid-column: 2/-1;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  background: #eff1f7;
+  border: 0;
+}
+.metrics meter::-webkit-meter-bar {
+  background: #eff1f7;
+  border: 0;
+}
+.metrics meter::-webkit-meter-optimum-value {
+  background: #6359d7;
+}
+.metrics meter::-moz-meter-bar {
+  background: #6359d7;
+}
+.report details summary {
+  cursor: pointer;
+}
+.report details:not(.metrics details) summary {
+  color: var(--color-primary);
+  font-size: 14px;
+  margin-block: 1rem;
+}
+.question:has(details[open]) {
+  border-left: 3px solid var(--color-primary);
+  padding-left: 12px;
+}
+.question .field textarea {
+  field-sizing: content;
+  min-height: 62px;
+  max-height: 160px;
+}
+.question details[open] textarea {
+  min-height: 64px;
+}
+.question-context strong {
+  color: var(--color-foreground);
+}
+.results details[open] p {
+  overflow-wrap: anywhere;
+}
+.revision p:last-child {
+  margin-bottom: 0;
+}
+.report .metrics meter {
+  height: 8px;
+}
+@media (max-width: 600px) {
+  .question {
+    padding-block: 14px;
+  }
+  .question details[open] {
+    padding: 0 8px 8px;
+  }
+  .question .field textarea {
+    font-size: 16px;
+  }
+  .review-grid .results .question:has(details[open]) {
+    padding-left: 6px;
+  }
+}
+.revision[data-approved="true"] {
+  background: #edf8f3;
+  border-color: var(--positive);
+}
+.revision[data-approved="true"] strong {
+  color: var(--positive);
+}
+.breakdown > summary {
+  padding-block: 10px;
+  font-weight: 600;
+}
+.question .note button {
+  scroll-margin-bottom: 20px;
+}
+@media (max-width: 600px) {
+  .question-context {
+    gap: 4px 8px;
+    margin-bottom: 6px;
+  }
+  .question details[open] .note {
+    margin-top: 6px;
+    padding: 10px;
+  }
+  .question details[open] label {
+    margin: 6px 0;
+  }
+  .question details[open] .note p {
+    margin-block: 4px;
+  }
+  .question details[open] .note button {
+    width: 100%;
+    min-height: 40px;
+  }
+  .revision {
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .draft {
+    height: clamp(240px, 44dvh, 420px);
+  }
+  .score-strip dt {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .score-strip {
+    padding: 16px 0;
+    row-gap: 14px;
+  }
+  .score-strip dd {
+    margin-top: 2px;
+  }
+}
+.report .semantic-table {
+  table-layout: fixed;
+}
+.report .semantic-table th:first-child {
+  width: 35%;
+  text-transform: none;
+  text-align: left;
+}
+.semantic-table th {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.semantic-table td {
+  font-weight: 600;
+}
+.semantic-table small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--positive);
+}
+.semantic-table [data-pass="false"] small {
+  color: var(--negative);
+}
+.semantic-details {
+  margin-block: 18px;
+  border-block: 1px solid var(--rule);
+  padding-block: 6px;
+}
+.semantic-details summary {
+  font-weight: 550;
+}
+.semantic-details div {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.semantic-details p {
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .report .semantic-table th:first-child {
+    width: 30%;
+  }
+  .report .semantic-table th,
+  .report .semantic-table td {
+    padding-inline: 2px;
   }
 }

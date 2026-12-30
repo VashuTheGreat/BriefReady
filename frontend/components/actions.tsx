@@ -51,7 +51,7 @@ export function DecisionEditor({
   item?: Requirement;
   initialText?: string;
   listed?: boolean;
-  linked?: string[];
+  linked?: Requirement[];
   onSave: (item: Requirement, deliverable: boolean) => void;
   onClose: () => void;
 }) {
@@ -102,15 +102,31 @@ export function DecisionEditor({
         </h2>
         {item && !linked && <p className="mt-2 text-sm">{item.statement}</p>}
         {linked && (
-          <p className="note">
+          <div className="note">
             Confirm one decision to replace these items. The original evidence
             stays available.
-            {linked.map((line, i) => (
-              <strong className="block mt-2" key={i}>
-                {line}
-              </strong>
+            {linked.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className="alternative"
+                aria-pressed={text === r.statement}
+                onClick={() => {
+                  setText(r.statement);
+                  setScope(r.scope_qualifier);
+                  setDeliverable(
+                    r.category === "functional" || r.category === "integration",
+                  );
+                }}
+              >
+                {r.statement} · {r.scope_qualifier}
+              </button>
             ))}
-          </p>
+            <small>
+              Choose a source statement or write a custom agreement. Cancel to
+              leave open.
+            </small>
+          </div>
         )}
         <label className="field mt-5">
           Your decision
@@ -128,7 +144,7 @@ export function DecisionEditor({
             value={scope}
             onChange={(e) => setScope(e.target.value as typeof scope)}
           >
-            {initialText && (
+            {(initialText || scope === "unknown") && (
               <option value="unknown" disabled>
                 Choose the agreed scope
               </option>
