@@ -18,7 +18,8 @@ APP_ENV=test ENABLE_LEGACY_ROUTES=false DEBUG=false DATABASE_URL='' GROQ_API_KEY
   CORS_ORIGINS='[]' make start
 ```
 
-Run `cd frontend && npm run dev` in another terminal and open
+Run `cd frontend && npm run dev` in another terminal (pass `-- --port 3000`
+or unset `PORT` if root `.env` exported `PORT=8000`) and open
 [the workspace](http://127.0.0.1:3000/workspace). Only development defaults to
 a loopback API. Production requires a server-only `BRIEFREADY_API_ORIGIN`.
 See [production controls](docs/API_CONTRACT.md#production-controls) before hosting.

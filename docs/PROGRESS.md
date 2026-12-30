@@ -1,6 +1,6 @@
 # BriefReady verification log
 
-30 December 2026 · Release feature freeze · branch `feat/siddharth-round2` · checkpoint `fd71966`.
+30 December 2026 · Release feature freeze · branch `feat/siddharth-round2` · commit `ec30362`.
 See [master plan](MASTER_PLAN.md) for owners, priorities, dependencies and acceptance criteria.
 Current status appears first. Phase 0 started at `1883d2d`.
 

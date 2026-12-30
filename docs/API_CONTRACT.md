@@ -1,4 +1,4 @@
-# Analysis API · Phase 4A
+# Analysis API · Release feature freeze
 
 ## Version boundary and migration
 
